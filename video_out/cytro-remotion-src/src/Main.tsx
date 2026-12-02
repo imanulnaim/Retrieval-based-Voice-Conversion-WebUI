@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Easing,
+  Sequence,
   Img,
   interpolate,
   spring,
@@ -26,24 +27,36 @@ if (typeof window !== 'undefined') {
 }
 
 export const FPS = 30;
-export const TOTAL = 88;
+export const TOTAL = 102;
 const s = (t: number) => Math.round(t * FPS);
 
-const BG = '#15171a';
-const PANEL = '#202327';
-const RED = '#e3262d';
-const WHITE = '#f4f4f2';
-const GREY = '#8a8d91';
+const BG = '#0b1716';
+const PANEL = '#13292a';
+const RED = '#10b5a3';
+const HI = '#3ee6cf';
+const WHITE = '#f2f7f6';
+const GREY = '#8ea6a3';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 
 /* ---------- primitives ---------- */
 
-const useT = () => {
-  const f = useCurrentFrame();
-  return f / FPS;
+/* story time (old layout) <- real time (VO aligned) */
+const WARP: [number, number][] = [
+  [3.0, 0], [6.8, 2.5], [8.38, 3.3], [10.9, 6],
+  [12.7, 9.5], [14.6, 13], [16.3, 16.4], [18.9, 20],
+  [19.3, 20.4], [21.3, 24], [25.0, 28], [28.5, 31], [32.4, 34.5], [36.6, 38.2], [41.7, 42],
+  [44.2, 44], [50.5, 46.5], [54.8, 50], [60.8, 56], [66.7, 58.5], [70.1, 62.5], [75.9, 68],
+  [76.6, 69], [82.8, 73.2], [85.0, 75.4], [87.0, 77.1], [89.9, 79.5], [92.5, 81.5], [94.1, 83.5], [96.3, 85.5], [98.0, 87.0], [98.6, 88],
+];
+const warp = (rt: number) => {
+  if (rt < WARP[0][0]) return -10;
+  if (rt >= WARP[WARP.length - 1][0]) return 100;
+  return interpolate(rt, WARP.map((w) => w[0]), WARP.map((w) => w[1]));
 };
+const useRealT = () => useCurrentFrame() / FPS;
+const useT = () => warp(useRealT());
 
 const prog = (t: number, a: number, b: number) =>
   interpolate(t, [a, b], [0, 1], {...clamp, easing: ease});
@@ -71,7 +84,7 @@ const Pop: React.FC<{at: number; children: React.ReactNode; style?: React.CSSPro
   style,
   from = 1.25,
 }) => {
-  const frame = useCurrentFrame();
+  const frame = useT() * FPS;
   const {fps} = useVideoConfig();
   const sp = spring({frame: frame - s(at), fps, config: {damping: 14, stiffness: 180}});
   const op = interpolate(frame, [s(at), s(at) + 4], [0, 1], clamp);
@@ -185,7 +198,7 @@ const Background: React.FC = () => {
     <AbsoluteFill style={{background: BG}}>
       <AbsoluteFill
         style={{
-          background: 'radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0) 60%)',
+          background: 'radial-gradient(ellipse at 50% 40%, rgba(40,200,180,0.10) 0%, rgba(0,0,0,0) 60%)',
         }}
       />
       <svg width="1080" height="1920" style={{position: 'absolute', opacity: 0.09, mixBlendMode: 'screen'}}>
@@ -200,7 +213,7 @@ const Background: React.FC = () => {
 };
 
 const Wipe: React.FC<{at: number}> = ({at}) => {
-  const t = useT();
+  const t = useRealT();
   if (t < at - 0.4 || t > at + 0.5) return null;
   const a = interpolate(t, [at - 0.35, at], [-1, 0], {...clamp, easing: Easing.in(Easing.cubic)});
   const b = interpolate(t, [at + 0.02, at + 0.4], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
@@ -216,39 +229,41 @@ const Wipe: React.FC<{at: number}> = ({at}) => {
 /* ---------- captions (VO text) ---------- */
 
 const CAPS: [number, number, string][] = [
-  [0.3, 3.2, 'Dua puluh daripada dua puluh enam rugi *24 juta*?'],
-  [3.2, 4.2, '*Betul.*'],
-  [4.2, 6.0, 'Sekarang, tengok gambar penuhnya.'],
-  [6.3, 10, 'Angka ini daripada *Laporan Ketua Audit Negara*.'],
-  [10, 12.8, 'Tapi dengar betul-betul:'],
-  [12.8, 16.4, 'ini subsidiari *Badan Berkanun Negeri*'],
-  [16.4, 20, '*bukan* keseluruhan syarikat berkaitan kerajaan Terengganu.'],
-  [20.3, 24, 'Daripada 24 juta kerugian itu,'],
-  [24, 28, 'hampir *10 juta* datang daripada *satu* syarikat sahaja'],
-  [28, 31, 'PTB Bakti Holdings, sebuah syarikat pelaburan.'],
-  [31, 34.5, '*41%* daripada jumlah rugi, satu entiti.'],
-  [34.5, 38, 'Dalam senarai yang sama, ada yayasan kebajikan dan pendidikan'],
-  [38, 42, 'dibiayai untuk *berbelanja bagi rakyat*, bukan untuk mengumpul untung.'],
-  [42.3, 44, 'Sekarang gambar penuhnya.'],
-  [44, 50, 'Terengganu Incorporated: hasil *RM1.75 bilion*, untung sebelum cukai *RM81.7 juta*.'],
-  [50, 56, 'TDM Berhad: untung sebelum cukai *RM42.4 juta* pada 2025.'],
-  [56, 62.5, 'EPIC Berhad: hasil tertinggi dalam sejarah, *RM411.9 juta*.'],
-  [62.5, 68, 'Kumpulan TI salurkan zakat perniagaan *RM8.63 juta* kepada MAIDAM.'],
-  [68.3, 73, 'Belanjawan Terengganu 2027 menilai prestasi bukan pada untung rugi semata-mata'],
-  [73, 77, 'tetapi pada kewangan, mandat penubuhan dan sumbangan kepada rakyat.'],
-  [77, 79.5, 'Institusi yang kuat digandingkan dengan yang lemah.'],
-  [79.5, 81.5, 'Yang bermasalah, distruktur semula.'],
+  [3.0, 7.5, 'Dua puluh daripada dua puluh enam rugi *24 juta*?'],
+  [8.38, 8.95, '*Betul.*'],
+  [8.95, 10.8, 'Sekarang, tengok gambar penuhnya.'],
+  [11.09, 12.6, 'Angka ini daripada *Laporan Ketua Audit Negara*.'],
+  [12.74, 14.9, 'Tapi dengar betul-betul:'],
+  [15.16, 16.36, 'ini subsidiari *Badan Berkanun Negeri*'],
+  [16.36, 18.3, '*bukan* keseluruhan syarikat berkaitan kerajaan Terengganu.'],
+  [19.32, 21.26, 'Daripada 24 juta kerugian itu,'],
+  [21.37, 24.54, 'hampir *10 juta* datang daripada *satu* syarikat sahaja'],
+  [25.02, 27.83, 'PTB Bakti Holdings, sebuah syarikat pelaburan.'],
+  [28.54, 31.65, '*41%* daripada jumlah rugi, satu entiti.'],
+  [32.55, 36.6, 'Dalam senarai yang sama, ada anak syarikat milik yayasan kebajikan dan pendidikan'],
+  [36.6, 41.1, 'yayasan yang dibiayai untuk *berbelanja bagi rakyat*, bukan untuk mengumpul untung.'],
+  [41.98, 43.75, 'Sekarang gambar penuhnya.'],
+  [44.31, 50.38, 'Terengganu Incorporated: hasil *RM1.75 bilion* pada tahun kewangan 2024,'],
+  [50.66, 54.14, 'untung sebelum cukai *RM81.7 juta*.'],
+  [54.86, 60.09, 'TDM Berhad: untung sebelum cukai *RM42.4 juta* pada 2025.'],
+  [60.89, 63.85, 'EPIC Berhad: hasil tertinggi dalam sejarahnya'],
+  [64.1, 69.38, '*RM411.9 juta*, dengan keuntungan *RM36.9 juta*.'],
+  [70.17, 75.37, 'Kumpulan TI salurkan zakat perniagaan *RM8.63 juta* kepada MAIDAM.'],
+  [76.45, 81.67, 'Belanjawan Terengganu 2027 menilai prestasi bukan pada untung rugi semata-mata'],
+  [82.09, 86.66, 'tetapi pada kedudukan kewangan, mandat penubuhan dan sumbangan kepada rakyat.'],
+  [87.01, 89.44, 'Institusi yang kuat digandingkan dengan yang lemah.'],
+  [89.93, 91.72, 'Yang bermasalah, distruktur semula.'],
 ];
 
 const renderRich = (txt: string) =>
   txt.split('*').map((p, i) => (
-    <span key={i} style={{color: i % 2 ? RED : WHITE}}>
+    <span key={i} style={{color: i % 2 ? HI : WHITE}}>
       {p}
     </span>
   ));
 
 const Captions: React.FC = () => {
-  const t = useT();
+  const t = useRealT();
   const c = CAPS.find(([a, b]) => t >= a && t < b);
   if (!c) return null;
   const [a, b, txt] = c;
@@ -272,7 +287,7 @@ const Captions: React.FC = () => {
           fontWeight: 800,
           fontSize: 46,
           lineHeight: 1.35,
-          background: 'rgba(10,11,13,0.82)',
+          background: 'rgba(6,16,15,0.85)',
           boxDecorationBreak: 'clone',
           WebkitBoxDecorationBreak: 'clone',
           padding: '6px 18px',
@@ -287,8 +302,8 @@ const Captions: React.FC = () => {
 /* ---------- header bar (persistent) ---------- */
 
 const Header: React.FC = () => {
-  const t = useT();
-  const p = prog(t, 0.1, 0.6);
+  const t = useRealT();
+  const p = prog(t, 3.0, 3.5) * (1 - prog(t, 98.4, 98.8));
   return (
     <div style={{position: 'absolute', top: 110, left: 80, right: 80, opacity: p}}>
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
@@ -298,7 +313,7 @@ const Header: React.FC = () => {
         </div>
         <div style={{fontFamily: INTER, fontWeight: 500, fontSize: 26, color: GREY, letterSpacing: 4}}>SATU ANGKA, TIGA CERITA</div>
       </div>
-      <div style={{marginTop: 22, height: 3, background: '#2c2f34'}}>
+      <div style={{marginTop: 22, height: 3, background: '#1f3534'}}>
         <div style={{height: 3, width: `${(t / TOTAL) * 100}%`, background: RED}} />
       </div>
     </div>
@@ -327,7 +342,7 @@ const Babak1: React.FC = () => {
           <Reveal at={0.35}><H size={150}>26 anak</H></Reveal>
           <Reveal at={0.55}><H size={150}>syarikat</H></Reveal>
           <Reveal at={0.75}><H size={150} color={RED}>rugi</H></Reveal>
-          <div style={{position: 'absolute', left: -20, top: '52%', height: 22, width: `${strike * 105}%`, background: RED, transform: 'rotate(-6deg)', boxShadow: '0 0 30px rgba(227,38,45,0.6)'}} />
+          <div style={{position: 'absolute', left: -20, top: '52%', height: 22, width: `${strike * 105}%`, background: RED, transform: 'rotate(-6deg)', boxShadow: '0 0 30px rgba(16,181,163,0.6)'}} />
         </div>
       </div>
       <div style={{position: 'absolute', left: 80, right: 80, top: 900}}>
@@ -367,7 +382,7 @@ const DocMock: React.FC<{t0: number}> = ({t0}) => {
           top: (y0 / 672) * H - 8,
           height: ((y1 - y0) / 672) * H + 16,
           border: `6px solid ${RED}`,
-          boxShadow: '0 0 40px rgba(227,38,45,0.7)',
+          boxShadow: '0 0 40px rgba(16,181,163,0.7)',
           opacity: p,
           transform: `scaleX(${0.92 + 0.08 * p})`,
         }}
@@ -457,7 +472,7 @@ const Babak3: React.FC = () => {
         </div>
         <div style={{position: 'absolute', left: 120, top: 520, width: 300, height: H_MAX}}>
           <div style={{position: 'absolute', bottom: 0, left: 0, right: 0, height: H_MAX * grow, background: PANEL, border: '2px solid #3a3d42'}} />
-          <div style={{position: 'absolute', bottom: 0, left: 0, right: 0, height: redH, background: RED, boxShadow: '0 0 60px rgba(227,38,45,0.45)'}} />
+          <div style={{position: 'absolute', bottom: 0, left: 0, right: 0, height: redH, background: RED, boxShadow: '0 0 60px rgba(16,181,163,0.45)'}} />
           <Fade at={T + 2.0} style={{position: 'absolute', top: 40, left: 0, right: 0, textAlign: 'center'}}>
             <div style={{fontFamily: MONT, fontWeight: 800, fontSize: 40, color: GREY}}>RM14.05J</div>
             <div style={{fontFamily: INTER, fontWeight: 500, fontSize: 24, color: GREY}}>19 syarikat lain</div>
@@ -492,7 +507,7 @@ const Babak3: React.FC = () => {
               <div style={{fontFamily: INTER, fontWeight: 700, fontSize: 24, color: GREY, letterSpacing: 2, marginBottom: 10}}>LKAN 2/2026 · JADUAL 13</div>
               <div style={{position: 'relative'}}>
                 <Img src={staticFile('jadual13.jpg')} style={{width: 948, height: (948 * 274) / 1096, display: 'block', filter: 'grayscale(1) contrast(1.15)'}} />
-                <div style={{position: 'absolute', left: -6, right: -6, top: (202 / 274) * 237 - 6, height: (36 / 274) * 237 + 12, border: `5px solid ${RED}`, opacity: prog(t, T + 8.5, T + 8.9), boxShadow: '0 0 30px rgba(227,38,45,0.7)'}} />
+                <div style={{position: 'absolute', left: -6, right: -6, top: (202 / 274) * 237 - 6, height: (36 / 274) * 237 + 12, border: `5px solid ${RED}`, opacity: prog(t, T + 8.5, T + 8.9), boxShadow: '0 0 30px rgba(16,181,163,0.7)'}} />
               </div>
             </div>
           </Pop>
@@ -509,7 +524,7 @@ const Babak3: React.FC = () => {
           ].map(([n, v, k], i) => {
             const on = prog(t, T + 15.4 + i * 1.0, T + 15.8 + i * 1.0);
             return (
-              <div key={n} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '34px 30px', marginBottom: 18, background: `rgba(227,38,45,${on})`, border: `2px solid ${on > 0.5 ? RED : '#3a3d42'}`, transform: `translateX(${(1 - prog(t, T + 14.6 + i * 0.15, T + 15.1 + i * 0.15)) * 900}px)`}}>
+              <div key={n} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '34px 30px', marginBottom: 18, background: `rgba(16,181,163,${on})`, border: `2px solid ${on > 0.5 ? RED : '#26403f'}`, transform: `translateX(${(1 - prog(t, T + 14.6 + i * 0.15, T + 15.1 + i * 0.15)) * 900}px)`}}>
                 <div>
                   <div style={{fontFamily: MONT, fontWeight: 800, fontSize: 46, color: WHITE, maxWidth: 620, lineHeight: 1.1}}>{n}</div>
                   <div style={{fontFamily: INTER, fontWeight: 500, fontSize: 26, color: WHITE, opacity: 0.75, marginTop: 6}}>{k}</div>
@@ -533,11 +548,11 @@ const Babak3: React.FC = () => {
 
 /* ---------- BABAK 4: GAMBAR PENUH (42–68) ---------- */
 
-const CORP: {at: number; end: number; img: string; tag: string; name: string; sub: string; metrics: [string, number, number, string][]; year: string}[] = [
-  {at: 44, end: 50, img: 'ti.jpg', tag: 'Korporat negeri', name: 'Terengganu Inc.', sub: 'TI', year: 'FY2024', metrics: [['HASIL', 1.75, 2, 'BILION'], ['UNTUNG SEBELUM CUKAI', 81.7, 1, 'JUTA']]},
-  {at: 50, end: 56, img: 'tdm.jpg', tag: 'Korporat negeri', name: 'TDM Berhad', sub: 'TDM', year: '2025', metrics: [['UNTUNG SEBELUM CUKAI', 42.4, 1, 'JUTA']]},
-  {at: 56, end: 62.5, img: 'epic.jpg', tag: 'Rekod sejarah', name: 'EPIC Berhad', sub: 'EPIC', year: '2025', metrics: [['HASIL TERTINGGI', 411.9, 1, 'JUTA'], ['UNTUNG', 36.9, 1, 'JUTA']]},
-  {at: 62.5, end: 68, img: 'ti.jpg', tag: 'Zakat perniagaan', name: 'TI Group → MAIDAM', sub: 'ZAKAT', year: 'FY2024', metrics: [['DISALURKAN', 8.63, 2, 'JUTA']]},
+const CORP: {at: number; end: number; logo: string; img: string; tag: string; name: string; sub: string; metrics: [string, number, number, string][]; year: string}[] = [
+  {at: 44, end: 50, logo: 'logo_ti.png', img: 'ti.jpg', tag: 'Korporat negeri', name: 'Terengganu Inc.', sub: 'TI', year: 'FY2024', metrics: [['HASIL', 1.75, 2, 'BILION'], ['UNTUNG SEBELUM CUKAI', 81.7, 1, 'JUTA']]},
+  {at: 50, end: 56, logo: 'logo_tdm.png', img: 'tdm.jpg', tag: 'Korporat negeri', name: 'TDM Berhad', sub: 'TDM', year: '2025', metrics: [['UNTUNG SEBELUM CUKAI', 42.4, 1, 'JUTA']]},
+  {at: 56, end: 62.5, logo: '', img: 'epic.jpg', tag: 'Rekod sejarah', name: 'EPIC Berhad', sub: 'EPIC', year: '2025', metrics: [['HASIL TERTINGGI', 411.9, 1, 'JUTA'], ['UNTUNG', 36.9, 1, 'JUTA']]},
+  {at: 62.5, end: 68, logo: 'logo_ti.png', img: 'ti.jpg', tag: 'Zakat perniagaan', name: 'TI Group → MAIDAM', sub: 'ZAKAT', year: 'FY2024', metrics: [['DISALURKAN', 8.63, 2, 'JUTA']]},
 ];
 
 const Photo: React.FC<{src: string; at: number; style?: React.CSSProperties; red?: boolean}> = ({src, at, style, red}) => {
@@ -561,7 +576,16 @@ const CorpCard: React.FC<{c: (typeof CORP)[number]; idx: number}> = ({c, idx}) =
       <div style={{position: 'absolute', left: 0, right: 0, top: 200, height: 640, clipPath: `inset(0 ${(1 - inP) * 100}% 0 0)`}}>
         <Photo src={c.img} at={c.at} style={{inset: 0}} />
         <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(21,23,26,0.35) 0%, rgba(21,23,26,0) 40%, ${BG} 100%)`}} />
-        <div style={{position: 'absolute', left: 0, top: 0, width: 170, height: 170, background: RED, mixBlendMode: 'multiply'}} />
+        {!c.logo && <div style={{position: 'absolute', left: 0, top: 0, width: 170, height: 170, background: RED, mixBlendMode: 'multiply'}} />}
+        {c.logo && (
+          <div style={{position: 'absolute', left: 60, top: 110}}>
+            <Pop at={c.at + 0.4}>
+              <div style={{background: WHITE, padding: '18px 26px', boxShadow: '0 20px 50px rgba(0,0,0,0.5)'}}>
+                <Img src={staticFile(c.logo)} style={{height: c.logo === 'logo_tdm.png' ? 74 : 92, display: 'block'}} />
+              </div>
+            </Pop>
+          </div>
+        )}
         <div style={{position: 'absolute', right: 80, top: 40, display: 'flex', gap: 12}}>
           {CORP.map((_, i) => (
             <div key={i} style={{width: i === idx ? 60 : 18, height: 10, background: i === idx ? RED : 'rgba(255,255,255,0.5)'}} />
@@ -698,23 +722,102 @@ const Babak5: React.FC = () => {
 
 /* ---------- MAIN ---------- */
 
+/* ---------- HOOK (real 0–3) ---------- */
+
+const Hook: React.FC = () => {
+  const t = useRealT();
+  const frame = useCurrentFrame();
+  const shake = (at: number) => (t > at && t < at + 0.25 ? Math.sin(frame * 9) * 18 * (1 - (t - at) / 0.25) : 0);
+  const slam = (at: number) => interpolate(t, [at, at + 0.12], [2.4, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+  const out = prog(t, 2.75, 3.0);
+  const flash = t < 0.08 || (t > 1.0 && t < 1.06) || (t > 2.0 && t < 2.06);
+  return (
+    <AbsoluteFill style={{opacity: 1 - out, transform: `translateX(${shake(0) + shake(1) + shake(2)}px)`}}>
+      {t < 1.0 && (
+        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+          <div style={{transform: `scale(${slam(0)})`, textAlign: 'center'}}>
+            <H size={230} style={{lineHeight: 0.9}}>RM24</H>
+            <H size={230} color={RED} style={{lineHeight: 0.9}}>JUTA</H>
+          </div>
+        </AbsoluteFill>
+      )}
+      {t >= 1.0 && t < 2.0 && (
+        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', background: RED}}>
+          <div style={{transform: `scale(${slam(1)}) rotate(-4deg)`}}>
+            <H size={300} color={BG}>RUGI?</H>
+          </div>
+          <div style={{position: 'absolute', bottom: 560, opacity: prog(t, 1.35, 1.55)}}>
+            <div style={{fontFamily: MONT, fontWeight: 800, fontSize: 52, color: BG}}>20 DARIPADA 26 SYARIKAT</div>
+          </div>
+        </AbsoluteFill>
+      )}
+      {t >= 2.0 && (
+        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+          <div style={{transform: `scale(${slam(2)})`, textAlign: 'center'}}>
+            <H size={150}>Satu angka.</H>
+            <H size={150} color={RED} style={{marginTop: 20}}>Tiga cerita.</H>
+          </div>
+          <DotGrid x={80} y={1400} cols={8} rows={2} seed={4} />
+          <XMark x={930} y={380} />
+        </AbsoluteFill>
+      )}
+      {flash && <AbsoluteFill style={{background: WHITE}} />}
+    </AbsoluteFill>
+  );
+};
+
+/* ---------- OUTRO (real 98.6–102) ---------- */
+
+const Outro: React.FC = () => {
+  const t = useRealT();
+  const a = 98.6;
+  const p = prog(t, a, a + 0.5);
+  const hasLogo = OUTRO_LOGO !== '';
+  return (
+    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', opacity: p * (1 - prog(t, 101.5, 102))}}>
+      <div style={{width: 520, height: 520, borderRadius: '50%', border: `4px solid ${RED}`, position: 'absolute', transform: `scale(${0.8 + 0.2 * p}) rotate(${t * 20}deg)`, borderStyle: 'dashed', opacity: 0.6}} />
+      <div style={{transform: `scale(${0.85 + 0.15 * p})`, textAlign: 'center'}}>
+        {hasLogo ? (
+          <Img src={staticFile(OUTRO_LOGO)} style={{width: 440, height: 440, objectFit: 'contain'}} />
+        ) : (
+          <div style={{width: 440, height: 440, borderRadius: '50%', background: PANEL, border: `10px solid ${RED}`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+            <H size={120} color={WHITE}>JPEN</H>
+          </div>
+        )}
+      </div>
+      <div style={{position: 'absolute', top: 1340, left: 80, right: 80, textAlign: 'center', opacity: prog(t, a + 0.4, a + 0.9)}}>
+        <div style={{fontFamily: MONT, fontWeight: 900, fontSize: 46, color: WHITE, letterSpacing: 1}}>JABATAN PENERANGAN</div>
+        <div style={{fontFamily: MONT, fontWeight: 800, fontSize: 40, color: RED, marginTop: 8}}>PAS NEGERI TERENGGANU</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const OUTRO_LOGO = '';
+
 export const Main: React.FC = () => {
+  const rt = useRealT();
   const t = useT();
-  const on = (a: number, b: number) => t >= a && t < b;
+  const on = (a: number, b: number) => t >= a && t < b && rt >= 3.0 && rt < 98.6;
   return (
     <AbsoluteFill style={{background: BG}}>
       <Background />
+      {rt < 3.0 && <Hook />}
       {on(0, 6) && <Babak1 />}
       {on(6, 20) && <Babak2 />}
       {on(20, 42) && <Babak3 />}
       {on(42, 68) && <Babak4 />}
       {on(68, 88) && <Babak5 />}
+      {rt >= 98.5 && <Outro />}
       <Header />
       <Captions />
-      {[6, 20, 42, 68].map((x) => (
+      {[10.9, 18.9, 41.7, 75.9].map((x) => (
         <Wipe key={x} at={x} />
       ))}
-      <Audio src={staticFile('music.wav')} />
+      <Audio src={staticFile('music.wav')} volume={0.55} />
+      <Sequence from={Math.round(0.9 * FPS)} layout="none">
+        <Audio src={staticFile('vo.wav')} volume={1} />
+      </Sequence>
     </AbsoluteFill>
   );
 };
