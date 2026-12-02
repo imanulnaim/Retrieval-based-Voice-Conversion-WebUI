@@ -551,7 +551,7 @@ const Babak3: React.FC = () => {
 const CORP: {at: number; end: number; logo: string; img: string; tag: string; name: string; sub: string; metrics: [string, number, number, string][]; year: string}[] = [
   {at: 44, end: 50, logo: 'logo_ti.png', img: 'ti.jpg', tag: 'Korporat negeri', name: 'Terengganu Inc.', sub: 'TI', year: 'FY2024', metrics: [['HASIL', 1.75, 2, 'BILION'], ['UNTUNG SEBELUM CUKAI', 81.7, 1, 'JUTA']]},
   {at: 50, end: 56, logo: 'logo_tdm.png', img: 'tdm.jpg', tag: 'Korporat negeri', name: 'TDM Berhad', sub: 'TDM', year: '2025', metrics: [['UNTUNG SEBELUM CUKAI', 42.4, 1, 'JUTA']]},
-  {at: 56, end: 62.5, logo: '', img: 'epic.jpg', tag: 'Rekod sejarah', name: 'EPIC Berhad', sub: 'EPIC', year: '2025', metrics: [['HASIL TERTINGGI', 411.9, 1, 'JUTA'], ['UNTUNG', 36.9, 1, 'JUTA']]},
+  {at: 56, end: 62.5, logo: 'logo_epic.png', img: 'epic.jpg', tag: 'Rekod sejarah', name: 'EPIC Berhad', sub: 'EPIC', year: '2025', metrics: [['HASIL TERTINGGI', 411.9, 1, 'JUTA'], ['UNTUNG', 36.9, 1, 'JUTA']]},
   {at: 62.5, end: 68, logo: 'logo_ti.png', img: 'ti.jpg', tag: 'Zakat perniagaan', name: 'TI Group → MAIDAM', sub: 'ZAKAT', year: 'FY2024', metrics: [['DISALURKAN', 8.63, 2, 'JUTA']]},
 ];
 
@@ -581,7 +581,7 @@ const CorpCard: React.FC<{c: (typeof CORP)[number]; idx: number}> = ({c, idx}) =
           <div style={{position: 'absolute', left: 60, top: 110}}>
             <Pop at={c.at + 0.4}>
               <div style={{background: WHITE, padding: '18px 26px', boxShadow: '0 20px 50px rgba(0,0,0,0.5)'}}>
-                <Img src={staticFile(c.logo)} style={{height: c.logo === 'logo_tdm.png' ? 74 : 92, display: 'block'}} />
+                <Img src={staticFile(c.logo)} style={{height: c.logo === 'logo_tdm.png' ? 74 : c.logo === 'logo_epic.png' ? 130 : 92, display: 'block'}} />
               </div>
             </Pop>
           </div>
@@ -793,7 +793,7 @@ const Outro: React.FC = () => {
   );
 };
 
-const OUTRO_LOGO = '';
+const OUTRO_LOGO = 'logo_jpen.png';
 
 export const Main: React.FC = () => {
   const rt = useRealT();
