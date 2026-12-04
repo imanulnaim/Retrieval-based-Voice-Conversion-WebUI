@@ -199,7 +199,7 @@ const signFx = (p: Pen, big: string, small: string, col: string) => {
   const pts: [number, number][] = [];
   for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU; pts.push([300 + 280 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.25, 150 + 130 * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.25]); }
   p.poly(pts, col, 12);
-  txt(p, big, 300, small ? 125 : 150, big.length > 8 ? 92 : 124, "#ffffff");
+  txt(p, big, 300, small ? 125 : 150, Math.min(124, 840 / Math.max(1, big.length)), "#ffffff");
   if (small) txt(p, small, 300, 228, 46, "#fff3b0");
 };
 /** the motorbike + rider (side view, facing right) in the 600 x 1000 body design; wheel spin q 0..1 */
