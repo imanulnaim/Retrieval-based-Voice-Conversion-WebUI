@@ -1,4 +1,4 @@
-// "Kasut Mulut Ikan": Terengganu child-maintenance short in the flat-characters-in-a-3D-toon-world style.
+// "Teropong Keropok Lekor": Truly Terengganu tourism short in the flat-characters-in-a-3D-toon-world style.
 // Post chain as the bridge short: ink -> lens blur pre + main -> bloom -> NEUTRAL tone map -> grade, MSAA 4.
 // Subtitles (standard Malay spelling) are drawn as a DOM layer over the canvas.
 import React, { useEffect, useMemo } from "react";
@@ -12,7 +12,7 @@ import { World } from "./world";
 import { InkPass, noInkFallback } from "./ink";
 import { LensBlur } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
-import { TOTAL, FLASH_AT, SHOTS, SUBS, FPS, layersAt, dofAt } from "./story";
+import { TOTAL, FLASH_AT, SHOTS, SUBS, FPS, layersAt, dofAt, scopeAt } from "./story";
 
 export const NAFKAH_FRAMES = TOTAL;
 type PostToggles = { comp?: boolean; ms?: number; ink: boolean; lens: boolean; pre: boolean; bloom: boolean; grade: boolean; subs: boolean; dpr?: number };
@@ -107,6 +107,8 @@ export const NafkahShort: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#cfe3f2" }}>
       {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} alpha={l.alpha} />)}
+      {scopeAt(f) > 0 && <AbsoluteFill style={{ opacity: scopeAt(f),
+        background: "radial-gradient(circle at 50% 46%, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 470px, rgba(201,146,90,1) 482px, rgba(154,106,48,1) 530px, rgba(20,12,8,1) 545px)" }} />}
       {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
       {toggles().subs && <Subs />}
     </AbsoluteFill>

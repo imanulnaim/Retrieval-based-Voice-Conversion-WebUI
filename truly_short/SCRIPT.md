@@ -47,3 +47,19 @@ Bahasa: Melayu. Subtitle ejaan baku; VO dialek Terengganu. Watak Wan adalah reka
 - Visual kunci: "teropong keropok lekor" — Wan teropong guna lekor; dibuka dan ditutup dengan visual sama
   (penutup: lekor diturunkan, pemandangan pulau terbuka).
 - Angka sebagai prop dalam dunia: penanda jarak 244 km di pantai, 7 pulau timbul satu per satu, papan tanda 15.46 juta, kalendar 17 acara.
+
+## Copywriting TikTok
+- **Cover:** "Terengganu cuma keropok lekor? 🤔"
+- **Teks skrin 3 s pertama:** "244 km pantai • 7 pulau • 128 tapak selam"
+- **Caption:**
+  Wan ingat Terengganu cuma keropok lekor 🐟😅
+  Ramai tak tahu: Terengganu ada 6 kluster pelancongan, dari Kenyir Geopark sampai Pelancongan Islam.
+  ✅ Lebih 15 juta pelawat domestik pada 2025 (DOSM)
+  💰 RM5.8 bilion penerimaan pelancongan
+  📅 2027: 17 acara utama, termasuk musim candat sotong April–Mei
+  Tag kawan yang ingat Terengganu cuma keropok lekor 👇
+  Sumber: TRDI, 4 Dis 2026
+- **Hashtag:** #TrulyTerengganu #Terengganu #MekAra #AwangNelang #PelanconganMalaysia #KeropokLekor #fyp #fypmalaysia #animasi
+- **Komen pin:** "Musim candat sotong: April–Mei 2027. Kalendar penuh 17 acara utama ada di Jabatan Pelancongan Negeri Terengganu 🦑"
+- **Soalan untuk komen:** "Selain keropok lekor, apa yang korang ingat bila sebut Terengganu?"
+- **Masa post:** 8.30–10.30 malam atau 12.30–1.30 tengah hari.

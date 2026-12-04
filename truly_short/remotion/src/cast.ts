@@ -2,7 +2,7 @@
 // contact blobs, unlit effect cards on the NOINK layer). stage() lists every character and effect for a shot.
 import * as THREE from "three";
 import { Pen, bodyFront, bodySide, fxBurst, fxPuff, fxStars, fxShadow, fxContact, Outfit, Expr, FrontOpts, SideOpts, INK } from "./toon";
-import { FPS, SHOTS, V3, W, clamp01, smooth, easeOut, KY_WALK, EX_WALK, SNEAK, VER, JAIL, STACK_A, TOWER_B, STACK_C } from "./story";
+import { FPS, SHOTS, V3, W, clamp01, smooth, easeOut, WAN_PG, MAP_AT, DIVE, SQUID, BEACH, BIKE, BIKES } from "./story";
 import { NOINK } from "./ink";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";
 
@@ -111,21 +111,20 @@ const hh = (i: number, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 4
 const q = (v: number, n = 120) => Math.round(v * n) / n;
 
 // ---------------- cast ----------------
-const KY: Outfit = { jacket: "#c25a7a", dress: "#c25a7a", pants: "#7a3a52", boots: "#5a3b2a", hat: "tudung", cap: "#3f8f86", skin: "#f2c39a", buttons: "#e8c45a" };
-const EX: Outfit = { jacket: "#5d7a3a", pants: "#3b3f52", boots: "#4a3426", hat: "hair", hair: "#2a201a", moustache: "#2a201a", skin: "#d9a27a" };
-const LAW: Outfit = { jacket: "#2a2d3a", pants: "#2a2d3a", boots: "#16171b", hat: "songkok", skin: "#e8b48a", buttons: "#f4f1ea" };
-const JUDGE: Outfit = { jacket: "#1f1d24", pants: "#1f1d24", boots: "#16171b", hat: "songkok", skin: "#e0aa80", sash: "#2f8f5a", build: "stout", moustache: "#d8d4cc", buttons: "#e8c45a" };
-const KID1: Outfit = { jacket: "#f4f1ea", pants: "#2f3b63", boots: "#3a2a22", hat: "hair", hair: "#2a201a", build: "kid", skin: "#f2c39a", buttons: "#c9ccd2" };
-const KID2: Outfit = { jacket: "#3b6fb5", dress: "#3b6fb5", pants: "#2f3b63", boots: "#f4f1ea", hat: "tudung", cap: "#f4f1ea", build: "kid", skin: "#f5c9a0", buttons: "#f4f1ea" };
-const KID3: Outfit = { jacket: "#f0b52c", pants: "#3b5b9a", boots: "#f4f1ea", hat: "hair", hair: "#3a2a1e", build: "kid", skin: "#ecd0b6" };
-const MOM = (i: number): Outfit => {
-  const d = ["#c25a7a", "#5a8fc2", "#d9a441", "#7b5ac9", "#3f8f86", "#e2763c", "#5d9a4a", "#b5485a", "#4f6fb0", "#c97a9a"][i % 10];
+const WAN: Outfit = { jacket: "#2f9fd0", pants: "#3b3f52", boots: "#4a3426", hat: "hair", hair: "#1e1a16", skin: "#e0aa80", buttons: "#f4f1ea" };
+const MEKARA: Outfit = { jacket: "#e07a3a", dress: "#c9603a", pants: "#3b3f52", boots: "#7ab86a", hat: "tudung", cap: "#d99ab4", skin: "#a6d890", buttons: "#f2d57a", shell: "#9a6a3a", terendak: true };
+const AWANG: Outfit = { jacket: "#efe2b0", pants: "#8a4a2a", boots: "#7ab86a", hat: null, skin: "#a6d890", buttons: "#c9a05a", shell: "#9a6a3a", terendak: true };
+const PAKCIK: Outfit = { jacket: "#5d7a3a", pants: "#3b3f52", boots: "#4a3426", hat: "hair", hair: "#d8d4cc", moustache: "#d8d4cc", skin: "#c99067", terendak: true };
+const FOLK = (i: number): Outfit => {
+  const d = ["#c25a7a", "#5a8fc2", "#d9a441", "#7b5ac9", "#3f8f86", "#e2763c", "#5d9a4a", "#b5485a", "#4f6fb0", "#c97a9a", "#2f9fd0", "#e8c45a"][i % 12];
   const tu = ["#f4f1ea", "#2f5f6a", "#e9cf8f", "#3a3550", "#f3a9bb", "#1f4f8a", "#efe2c8", "#6a2f4a", "#9fd0c8", "#38383f"][i % 10];
-  return { jacket: d, dress: d, pants: "#3b3f52", boots: "#5a3b2a", hat: "tudung", cap: tu, skin: ["#f2c39a", "#e0aa80", "#f5c9a0", "#c99067"][i % 4], buttons: "#e8c45a" };
+  const skin = ["#f2c39a", "#e0aa80", "#f5c9a0", "#c99067", "#ecd0b6"][i % 5];
+  if (i % 3 === 1) return { jacket: d, dress: d, pants: "#3b3f52", boots: "#5a3b2a", hat: "tudung", cap: tu, skin, buttons: "#e8c45a" };
+  return { jacket: d, pants: ["#3b3f52", "#2f3b63", "#4a3a2a"][i % 3], boots: "#3a2a22", hat: i % 3 === 2 ? "songkok" : "hair", hair: "#2a201a", skin, buttons: "#f4f1ea", moustache: i % 4 === 0 ? "#2a201a" : undefined };
 };
 type Who = { i: number; o: Outfit; okey: string };
-const WHO = { ky: { i: 1, o: KY, okey: "ky" }, ex: { i: 2, o: EX, okey: "ex" }, law: { i: 3, o: LAW, okey: "law" }, judge: { i: 4, o: JUDGE, okey: "judge" },
-  k1: { i: 5, o: KID1, okey: "k1" }, k2: { i: 6, o: KID2, okey: "k2" }, k3: { i: 7, o: KID3, okey: "k3" } };
+const WHO = { wan: { i: 1, o: WAN, okey: "wan" }, ara: { i: 2, o: MEKARA, okey: "ara" }, awang: { i: 3, o: AWANG, okey: "awang" }, pak: { i: 4, o: PAKCIK, okey: "pak" } };
+const folk = (i: number): Who => ({ i: 20 + i, o: FOLK(i), okey: `folk${i}` });
 const seedOf = (i: number) => ((i * 5 + 3) % 7) + 1;
 /** drawing resolution by distance: [canvas w, h, scale from the 600 x 1000 design]; sized for the 1440 x 2560 final */
 const tier = (d: number): [number, number, number] =>
@@ -187,58 +186,129 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 
 // ---------------- effect drawings ----------------
 const TAU = Math.PI * 2;
-/** the "fish-mouth" shoe: sole hanging open by `o` (0 shut .. 1 wide) */
-const shoeFx = (p: Pen, o: number) => {
-  const a = 0.5 * o; // radians the sole drops
-  const hx = 70, hy = 210; // heel pivot
-  const R = (x: number, y: number): [number, number] => [hx + (x - hx) * Math.cos(a) - (y - hy) * Math.sin(-a), hy + (x - hx) * Math.sin(a) + (y - hy) * Math.cos(-a)];
-  p.poly([R(40, 205), R(470, 205), R(480, 230), R(40, 232)], "#6b4630", 7); // sole (drops open)
-  p.poly([[40, 205], [60, 95], [150, 70], [260, 95], [400, 130], [470, 170], [470, 205]], "#2a2a2a", 8); // upper
-  p.ell(170, 95, 55, 18, "#151515", 5);
-  p.stroke([[110, 92], [230, 112]], 5, "#f4f1ea"); p.stroke([[120, 108], [240, 126]], 5, "#f4f1ea");
-  if (o > 0.1) { const [tx, ty] = R(455, 212); p.ell(tx - 30, ty - 14 * o, 22, 10 * o, "#f2c39a", 4); } // toes peek out
+const FONT = "DejaVu Sans, sans-serif";
+/** outlined cartoon text centred on (x, y) */
+const txt = (p: Pen, s: string, x: number, y: number, size: number, col = "#ffffff", ink = INK) => {
+  const g = p.g;
+  g.font = `bold ${size}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.lineWidth = size * 0.22; g.strokeStyle = ink; g.strokeText(s, x, y);
+  g.fillStyle = col; g.fillText(s, x, y);
 };
-const bubble = (p: Pen, inner: (p: Pen) => void) => {
-  p.ell(260, 200, 220, 170, "#ffffff", 8);
-  p.ell(110, 420, 34, 26, "#ffffff", 6); p.ell(60, 480, 18, 14, "#ffffff", 5);
-  inner(p);
-};
-const coinRM = (p: Pen) => {
-  p.ell(260, 200, 110, 110, "#e8c45a", 8); p.ell(260, 200, 82, 82, null, 5);
-  p.stroke([[215, 250], [215, 150], [262, 150], [262, 198], [215, 198], [268, 252]], 9); // R
-  p.stroke([[285, 252], [290, 150], [312, 210], [334, 150], [340, 252]], 9); // M
-};
-const scribble = (p: Pen) => {
+/** number board: rounded card with a big line and a small line (canvas 600 x 300) */
+const signFx = (p: Pen, big: string, small: string, col: string) => {
   const pts: [number, number][] = [];
-  for (let i = 0; i < 70; i++) { const a = i * 0.9; pts.push([260 + 120 * Math.sin(a * 1.3) * Math.cos(a * 0.37), 200 + 90 * Math.cos(a * 1.7) * Math.sin(a * 0.53)]); }
-  p.stroke(pts, 7, "#3a3550");
+  for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU; pts.push([300 + 280 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.25, 150 + 130 * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.25]); }
+  p.poly(pts, col, 12);
+  txt(p, big, 300, small ? 125 : 150, big.length > 8 ? 92 : 124, "#ffffff");
+  if (small) txt(p, small, 300, 228, 46, "#fff3b0");
 };
-const FOLD = ["#2f8f5a", "#3b6fb5", "#c2453f", "#d9a441"];
-const folderFx = (p: Pen, c: string) => {
-  p.poly([[30, 60], [120, 60], [140, 30], [230, 30], [230, 290], [30, 290]], c, 9);
-  p.poly([[60, 110], [200, 110], [200, 140], [60, 140]], "#fbf8ef", 5);
-  p.ell(130, 210, 34, 34, "#e8c45a", 6);
-  p.stroke([[112, 210], [126, 226], [152, 194]], 8, "#ffffff");
+/** the motorbike + rider (side view, facing right) in the 600 x 1000 body design; wheel spin q 0..1 */
+const bikeFx = (p: Pen, col: string, helmet: string, q: number) => {
+  const wheel = (cx: number, cy: number) => {
+    p.ell(cx, cy, 88, 88, "#2a2a30", 9); p.ell(cx, cy, 52, 52, "#c9ccd2", 6);
+    for (let k = 0; k < 3; k++) { const a = q * TAU + (k * TAU) / 3; p.stroke([[cx, cy], [cx + 50 * Math.cos(a), cy + 50 * Math.sin(a)]], 7, "#6a6f7a"); }
+    p.dot(cx, cy, 13, INK);
+  };
+  wheel(135, 885); wheel(470, 885);
+  p.band([[470, 885], [425, 700]], "#9aa0aa", 16, 6, "round");
+  p.poly([[150, 815], [250, 760], [425, 750], [490, 815], [420, 865], [240, 865]], col, 10);
+  p.poly([[190, 742], [335, 742], [345, 772], [185, 772]], "#1d1c22", 8);
+  p.ell(482, 770, 26, 20, "#fff3b0", 7);
+  p.band([[400, 690], [455, 700]], "#2a2a30", 14, 5, "round");
+  p.band([[110, 860], [40, 840]], "#9aa0aa", 16, 5, "round"); // exhaust
+  // rider
+  p.band([[265, 745], [372, 790], [345, 880]], "#2f3b63", 34, 7, "round");
+  p.ell(360, 888, 32, 18, "#1d1c22", 7);
+  p.poly([[245, 515], [335, 515], [352, 705], [238, 752]], "#24242c", 11);
+  p.band([[320, 560], [390, 645], [428, 695]], "#24242c", 28, 7, "round");
+  p.dot(430, 697, 18, INK);
+  p.ell(300, 460, 62, 60, helmet, 11);
+  p.ell(338, 470, 34, 22, "#2a2f45", 7);
+  p.arc(290, 440, 40, 30, 200, 300, 8, "#ffffff");
 };
-const stampFx = (p: Pen) => { p.ell(200, 200, 170, 170, null, 22, 0, 360); p.stroke([[110, 205], [180, 270], [300, 130]], 30, "#d23c36"); };
-const stampRing = (p: Pen) => { p.ell(200, 200, 168, 168, null, 0); p.arc(200, 200, 168, 168, 0, 360, 20, "#d23c36"); stampFx(p); };
-const letterFx = (p: Pen) => {
-  p.poly([[20, 40], [380, 40], [380, 260], [20, 260]], "#f3ead2", 9);
-  p.poly([[20, 40], [200, 170], [380, 40]], null, 7);
-  p.ell(200, 170, 34, 34, "#c2453f", 6);
+/** peninsula map board (canvas 600 x 600): sea, land, two labels */
+const mapFx = (p: Pen) => {
+  p.poly([[20, 20], [580, 20], [580, 580], [20, 580]], "#7fc4e8", 14);
+  const land: [number, number][] = [[230, 40], [330, 40], [420, 90], [470, 170], [500, 260], [470, 330], [430, 420], [380, 500], [330, 560], [290, 560], [250, 470],
+    [200, 380], [170, 290], [150, 200], [180, 110]];
+  p.poly(land, "#9fd38a", 9);
+  p.poly([[110, 150], [140, 135], [150, 165], [120, 175]], "#9fd38a", 6); // Penang
+  txt(p, "PULAU PINANG", 150, 105, 30, "#ffffff");
+  txt(p, "TERENGGANU", 420, 225, 34, "#fff3b0");
+  p.stroke([[438, 160], [470, 250], [455, 330]], 10, "#2f6fb5");
 };
-const tallyFx = (p: Pen, n: number) => {
-  for (let i = 0; i < n; i++) {
-    const g = Math.floor(i / 5), k = i % 5, gx = 30 + (g % 3) * 150, gy = 40 + Math.floor(g / 3) * 130;
-    if (k < 4) p.stroke([[gx + k * 26, gy], [gx + k * 26 + 4, gy + 90]], 9, "#2a2630");
-    else p.stroke([[gx - 12, gy + 70], [gx + 100, gy + 20]], 9, "#2a2630");
+/** keropok lekor icon (canvas 300 x 200) */
+const lekorFx = (p: Pen) => {
+  p.band([[50, 130], [250, 70]], "#c9925a", 70, 10, "round");
+  for (let i = 0; i < 4; i++) p.arc(95 + i * 40, 117 - i * 12, 12, 26, 300, 420, 6, "#9a6a30");
+  p.ell(255, 68, 32, 32, "#e2b27a", 9);
+};
+/** cluster icons (canvas 400 x 440): disc + picture + label */
+const ICON_LABEL = ["BANDARAYA", "PULAU & PANTAI", "KENYIR GEOPARK", "SENI BUDAYA", "ALAM SEMULA JADI", "PELANCONGAN ISLAM"];
+const iconFx = (p: Pen, i: number) => {
+  p.ell(200, 190, 175, 175, "#fffaf0", 12);
+  const x = 200, y = 190;
+  if (i === 0) { // city + drawbridge
+    [[-110, 90], [-60, 150], [-5, 115], [50, 170], [100, 100]].forEach(([dx, h]) => p.poly([[x + dx - 22, y + 70], [x + dx + 22, y + 70], [x + dx + 22, y + 70 - h], [x + dx - 22, y + 70 - h]], "#a9c6ee", 7));
+    p.ell(x + 50, y - 115, 16, 16, "#e8c45a", 6);
+  } else if (i === 1) { // island
+    p.poly([[x - 150, y + 60], [x + 150, y + 60], [x + 150, y + 110], [x - 150, y + 110]], "#4aa3d8", 0);
+    p.ell(x, y + 60, 110, 40, "#f2dca0", 8, 180, 360);
+    p.band([[x - 5, y + 30], [x + 15, y - 80]], "#9a7a58", 16, 5, "round");
+    for (const a of [-2.6, -1.9, -1.2, -0.5]) p.band([[x + 15, y - 80], [x + 15 + 75 * Math.cos(a), y - 80 + 45 * Math.sin(a) + 40]], "#4f9a3c", 18, 5, "round");
+    p.ell(x + 90, y - 100, 26, 26, "#ffd25a", 6);
+  } else if (i === 2) { // Kenyir: hills + lake
+    p.poly([[x - 150, y + 50], [x - 60, y - 90], [x + 20, y + 50]], "#5d9a4a", 8);
+    p.poly([[x - 20, y + 50], [x + 60, y - 50], [x + 150, y + 50]], "#3f7f3a", 8);
+    p.ell(x, y + 85, 140, 35, "#4aa3d8", 8);
+  } else if (i === 3) { // wau
+    p.poly([[x, y - 140], [x + 110, y - 30], [x, y + 10], [x - 110, y - 30]], "#c23a6e", 9);
+    p.poly([[x - 70, y + 10], [x + 70, y + 10], [x, y + 110]], "#e8c45a", 9);
+    p.ell(x, y - 40, 30, 30, "#2f8f5a", 7);
+  } else if (i === 4) { // nature: rain tree + hornbill-ish bird
+    p.band([[x, y + 110], [x, y - 10]], "#8a5634", 30, 7);
+    p.ell(x, y - 50, 120, 75, "#5aa346", 9);
+    p.ell(x + 85, y + 40, 26, 18, "#2a2630", 6); p.poly([[x + 105, y + 35], [x + 145, y + 42], [x + 108, y + 48]], "#e8c45a", 5);
+  } else { // mosque
+    p.poly([[x - 110, y + 100], [x + 110, y + 100], [x + 110, y], [x - 110, y]], "#f4f1ea", 8);
+    p.ell(x, y, 80, 85, "#5aa0d8", 9, 180, 360);
+    for (const s of [-1, 1]) { p.poly([[x + s * 140 - 12, y + 100], [x + s * 140 + 12, y + 100], [x + s * 140 + 12, y - 90], [x + s * 140 - 12, y - 90]], "#f4f1ea", 7); p.ell(x + s * 140, y - 95, 16, 22, "#e8c45a", 5); }
+    p.poly([[x - 25, y + 100], [x + 25, y + 100], [x + 25, y + 40], [x - 25, y + 40]], "#2f6fb5", 6);
   }
+  txt(p, ICON_LABEL[i], 200, 400, ICON_LABEL[i].length > 13 ? 30 : 42, "#ffffff");
 };
-const tickFx = (p: Pen) => { p.ell(200, 200, 180, 180, "#3fae6a", 12); p.stroke([[110, 205], [180, 275], [300, 130]], 34, "#ffffff"); };
+/** Bunga Kenanga Lapan Kelopak (canvas 500 x 500) */
+const kenangaFx = (p: Pen) => {
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU, cx = 250 + Math.cos(a) * 120, cy = 250 + Math.sin(a) * 120;
+    p.ell(cx, cy, 125, 38, i % 2 ? "#f0d24a" : "#e8c43a", 8, 0, 360, (a * 180) / Math.PI);
+  }
+  p.ell(250, 250, 46, 46, "#7aa23a", 8);
+};
+/** 2027 calendar (canvas 500 x 520); n = how much of the "17" is shown */
+const calFx = (p: Pen, show17: boolean) => {
+  p.poly([[30, 60], [470, 60], [470, 500], [30, 500]], "#fffaf0", 12);
+  p.poly([[30, 60], [470, 60], [470, 150], [30, 150]], "#c23a6e", 12);
+  for (const x of [120, 380]) p.band([[x, 30], [x, 90]], "#6a6f7a", 18, 6, "round");
+  txt(p, "2027", 250, 108, 70, "#ffffff");
+  if (show17) { txt(p, "17", 250, 285, 190, "#c23a6e"); txt(p, "ACARA UTAMA", 250, 440, 48, "#ffffff"); }
+};
+/** squid (canvas 260 x 360), wiggle w */
+const squidFx = (p: Pen, w: number) => {
+  for (let i = 0; i < 6; i++) { const x = 80 + i * 20; p.band([[x, 220], [x + 18 * Math.sin(w * TAU + i), 300], [x - 10 * Math.sin(w * TAU + i), 345]], "#f3c7d2", 14, 5, "round"); }
+  p.poly([[130, 20], [200, 120], [195, 230], [65, 230], [60, 120]], "#f7d6de", 9);
+  p.dot(105, 190, 12, INK); p.dot(155, 190, 12, INK);
+};
+const bubblesFx = (p: Pen, q: number) => {
+  for (let i = 0; i < 7; i++) { const y = 380 - (((q + i / 7) % 1) * 360), x = 100 + 40 * Math.sin(i * 2.1 + q * 6); p.ell(x, y, 14 + (i % 3) * 6, 14 + (i % 3) * 6, null, 6); }
+};
+const coinFx = (p: Pen) => {
+  p.ell(150, 150, 120, 120, "#e8c45a", 10); p.ell(150, 150, 90, 90, null, 6);
+  txt(p, "RM", 150, 152, 80, "#fff3b0");
+};
+const lampFx = (p: Pen) => { p.ell(60, 60, 50, 50, "#fff3b0", 8); };
 const sweatFx = (p: Pen) => { p.poly([[60, 10], [100, 90], [60, 120], [20, 90]], "#9fd4ff", 6); };
 const qFx = (p: Pen) => { p.arc(150, 120, 70, 70, 200, 430, 22, "#3a3550"); p.stroke([[150, 190], [150, 230]], 22, "#3a3550"); p.dot(150, 285, 16, "#3a3550"); };
-const heartFx = (p: Pen) => { p.ell(140, 140, 70, 70, "#e2453c", 8); p.ell(260, 140, 70, 70, "#e2453c", 8); p.poly([[78, 175], [200, 320], [322, 175]], "#e2453c", 8); p.ell(140, 140, 62, 62, "#e2453c", 0); p.ell(260, 140, 62, 62, "#e2453c", 0); };
-void heartFx;
 
 // ---------------- staging ----------------
 export type Stage = { places: Place[]; fx: FxPlace[] };
@@ -268,156 +338,177 @@ const add = (out: Stage, cam: CamInfo, who: Who, at: V3, fo: FrontOpts, t: numbe
   out.places.push(pl);
   if (!opt.noBlob) blob(out, at[0], at[1], at[2], opt.scale ?? 1);
 };
-const kidScale = 1;
+/** a number board that pops in at t0 (and optionally out at t1) */
+const sign = (out: Stage, t: number, t0: number, big: string, small: string, col: string, at: V3, w: number, t1 = 1e9) => {
+  if (!after(t, t0) || after(t, t1)) return;
+  const k = pop(t, t0, 0.3) * (1 + 0.08 * Math.sin(Math.min(1, (t - t0) / 0.3) * Math.PI));
+  fxAt(out, `sign|${big}|${small}|${col}`, 600, 300, (p) => signFx(p, big, small, col), at, w * k, w * 0.5 * k);
+  burst(out, t, t0, at, w * 1.3);
+};
+const lerpV = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
   const s = SHOTS[id - 1];
   LNAME = s.light;
   if (cam.sun) SUN = cam.sun.clone().normalize();
-  const H = (k: string) => k; void H;
   switch (s.scene) {
-    case "hook": {
-      const a = KY_WALK(t), b = EX_WALK(t);
-      const va = viewOf(cam, a[0], a[2], 0, -1), vb = viewOf(cam, b[0], b[2], 0, -1);
-      add(out, cam, WHO.ky, a, { expr: "stern", mode: "stroll", phase: walkPh(t) }, t, { view: va, so: { mode: "march", phase: walkPh(t), stride: 0.55 * va.fs, expr: "stern" } });
-      add(out, cam, WHO.ex, b, { expr: "nervous", mode: "stroll", phase: walkPh(t + 0.3) }, t, { view: vb, so: { mode: "march", phase: walkPh(t + 0.3), stride: 0.55 * vb.fs, expr: "nervous" } });
-      if (t > 2.2) fxAt(out, "sweat", 120, 130, sweatFx, [b[0] - 0.05, 2.05, b[2] + 0.1], 0.14, 0.16);
+    case "coast": {
+      sign(out, t, W.n244, "244 KM", "PANTAI", "#2f8f5a", [-8, 9, -44], 16);
       break;
     }
-    case "lawyerHook": {
-      const ex: Expr = after(t, 6.7) ? "relief" : after(t, 5.38) ? "shock" : "nervous";
-      add(out, cam, WHO.ky, [398.9, 0, 15.0], { expr: ex, mode: "stand", hands: "hold", item: "purse" }, t);
-      add(out, cam, WHO.law, [400.05, 0, 15.5], { expr: after(t, 6.2) ? "grin" : "smile_closed", mode: "stand", wave: after(t, 5.9) ? Math.sin(t * 14) : undefined, facing: -1 }, t);
+    case "isles": {
+      sign(out, t, W.n7 + 0.1, "7 PULAU", "PERANGINAN", "#2f6fb5", [0, 24, -150], 30);
       break;
     }
-    case "kampung": {
-      add(out, cam, WHO.ky, [-1.4, 0, -2.6], { expr: "smile_closed", mode: "stand", wave: Math.sin(t * 9) }, t);
-      add(out, cam, WHO.k3, [-0.7, 0, -2.4], { expr: "grin", mode: "stand" }, t, { scale: kidScale });
+    case "dive": {
+      const bq = Math.round(((t * 0.8) % 1) * 12) / 12;
+      fxAt(out, `bub|${bq}`, 200, 400, (p) => bubblesFx(p, bq), [DIVE[0] - 1.8, 0.6, DIVE[2] + 1.2], 0.6, 1.2, true);
+      sign(out, t, W.n128, "128", "TAPAK SELAM", "#c23a6e", [DIVE[0] - 0.4, 3.0, DIVE[2] - 0.5], 3.2);
+      sign(out, t, W.semua, "TERENGGANU", "SATU NEGERI", "#2f8f5a", [12, 14, -125], 20);
       break;
     }
-    case "kids": {
-      const sad = after(t, W.buruk);
-      add(out, cam, WHO.k1, [0.6, 0, -1.7], { expr: sad ? "nervous" : "smile_closed", mode: "stand", look: sad ? 1 : 0 }, t);
-      add(out, cam, WHO.k2, [1.5, 0, -1.9], { expr: sad ? "shock" : "grin", mode: "stand", look: sad ? 1 : 0 }, t);
-      add(out, cam, WHO.k3, [2.35, 0, -1.7], { expr: sad ? "dazed" : "laugh", mode: "stand", look: sad ? 1 : 0 }, t);
-      puff(out, t, W.buruk, [3.0, 0.5, -0.9], 1.1);
-      puff(out, t, W.buruk + 0.35, [2.8, 0.7, -1.0], 1.3);
+    case "wan": {
+      const lek = after(t, W.lekor1);
+      const ex: Expr = lek ? "laugh" : after(t, W.ganu) ? "grin" : "smile_closed";
+      add(out, cam, WHO.wan, WAN_PG, { expr: ex, mode: "stand", wave: !lek && t < W.ganu ? Math.sin(t * 9) : undefined, hands: lek ? "hold" : undefined, item: lek ? "lekor" : undefined }, t);
+      burst(out, t, W.lekor1, [WAN_PG[0], 1.25, WAN_PG[2] - 0.2], 1.6);
       break;
     }
-    case "sneak": {
-      const at = SNEAK(t), gone = after(t, W.ghaib + 0.1);
-      if (!gone) {
-        const v = viewOf(cam, at[0], at[2], 0.9, -0.5);
-        add(out, cam, WHO.ex, at, { expr: "nervous", mode: "stroll", phase: walkPh(t, 1.4) }, t, { view: v, so: { mode: "march", phase: walkPh(t, 1.4), stride: 0.4 * v.fs, expr: "nervous", stomp: 0.6 } });
-      }
-      puff(out, t, W.ghaib, [SNEAK(W.ghaib)[0], 1.0, SNEAK(W.ghaib)[2]], 2.2);
-      if (after(t, W.ghaib + 0.5)) fxAt(out, "q", 300, 320, qFx, [SNEAK(W.ghaib)[0], 1.4, SNEAK(W.ghaib)[2]], 0.6, 0.64);
+    case "scope": {
+      const sc = after(t, W.teropong);
+      add(out, cam, WHO.wan, WAN_PG, { expr: sc ? "smile_closed" : "grin", mode: "stand", hands: sc ? "scope" : "hold", item: sc ? undefined : "lekor" }, t);
       break;
     }
-    case "veranda": {
-      const ex: Expr = after(t, W.beras) ? "pained" : "nervous";
-      add(out, cam, WHO.ky, [-0.55, VER, 2.15], { expr: ex, mode: "sit", hands: "hold", item: "coins", look: after(t, W.beras) ? 1 : 0 }, t, { noBlob: true });
-      break;
-    }
-    case "shoe": case "shoe2": {
-      const t0 = s.scene === "shoe" ? W.ternganga : W.ternganga2;
-      const o = after(t, t0) ? 0.5 + 0.5 * Math.sin((t - t0) * 9) : 0.15;
-      add(out, cam, WHO.k1, [1.3, 0, -1.3], { expr: "pained", mode: "stand" }, t);
-      const oq = Math.round(o * 10) / 10;
-      fxAt(out, `shoe|${oq}`, 520, 260, (p) => shoeFx(p, oq), [1.17, 0.11, -1.62], 0.44, 0.22);
-      break;
-    }
-    case "think": {
-      const malu = after(t, W.malu);
-      add(out, cam, WHO.ky, [0.2, VER, -0.05], { expr: malu ? "nervous" : after(t, W.mahal) ? "stern" : "neutral", mode: "sit", hands: malu ? "face" : undefined, look: malu ? 0 : -1 }, t, { noBlob: true });
-      const bAt: V3 = [0.95, VER + 2.05, -0.15];
-      if (after(t, W.mahal) && !after(t, W.susah)) { const k = pop(t, W.mahal); fxAt(out, "bub|rm", 520, 520, (p) => bubble(p, coinRM), bAt, 0.9 * k, 0.9 * k); }
-      if (after(t, W.susah) && !after(t, W.malu)) { const k = pop(t, W.susah); fxAt(out, "bub|scr", 520, 520, (p) => bubble(p, scribble), bAt, 0.9 * k, 0.9 * k); }
-      break;
-    }
-    case "lawyer": {
-      const ex: Expr = after(t, 36.5) ? "relief" : after(t, W.rupanya) ? "shock" : "nervous";
-      add(out, cam, WHO.ky, [-0.1, 0, -1.6], { expr: ex, mode: "stand" }, t);
-      if (after(t, W.rupanya + 0.06)) add(out, cam, WHO.law, [1.25, 0, -1.95], { expr: after(t, W.lantik) ? "grin" : "smile", mode: "stand", facing: -1,
-        hands: after(t, W.tanggung) ? "hold" : undefined, item: after(t, W.tanggung) ? "briefcase" : undefined, wave: !after(t, W.tanggung) && after(t, W.lantik) ? Math.sin(t * 12) : undefined }, t);
-      burst(out, t, W.rupanya, [1.25, 1.2, -1.95], 2.4);
-      break;
-    }
-    case "folders": {
-      add(out, cam, WHO.law, [1.4, 0, -1.2], { expr: "grin", mode: "stand", hands: "give", item: "folder" }, t);
-      [W.nafkah1, W.nafkah2, W.fasakh, W.taklik].forEach((w, i) => {
-        if (!after(t, w)) return;
-        const k = pop(t, w), at: V3 = [1.4 + (i - 1.5) * 0.48, 2.55 + (i % 2) * 0.12, -1.35];
-        fxAt(out, `fold|${i}`, 260, 320, (p) => folderFx(p, FOLD[i]), at, 0.36 * k, 0.44 * k);
+    case "pov": {
+      fxAt(out, "map", 600, 600, mapFx, MAP_AT, 2.6, 2.6);
+      const spots: [number, number, number][] = [[W.nampok1, -0.45, 0.5], [W.nampok2, -0.6, -0.05], [W.nampok3, -0.35, -0.55]];
+      for (const [w, dx, dy] of spots) if (after(t, w)) {
+        const k = pop(t, w, 0.22), at: V3 = [MAP_AT[0] + dx, MAP_AT[1] + dy, MAP_AT[2] - 0.5];
+        fxAt(out, "lekor", 300, 200, lekorFx, at, 0.5 * k, 0.33 * k);
         burst(out, t, w, at, 0.8);
+      }
+      if (after(t, W.lagi)) for (let i = 0; i < 9; i++) {
+        const k = pop(t, W.lagi + i * 0.05, 0.2), at: V3 = [MAP_AT[0] - 0.2 + 0.55 * Math.sin(i * 2.3), MAP_AT[1] - 0.1 + 0.75 * Math.cos(i * 1.7), MAP_AT[2] - 0.55 - i * 0.01];
+        fxAt(out, "lekor", 300, 200, lekorFx, at, 0.42 * k, 0.28 * k);
+      }
+      break;
+    }
+    case "jauh": {
+      const ex: Expr = after(t, W.kata) ? "whistle" : after(t, W.tengok) ? "stern" : "neutral";
+      add(out, cam, WHO.wan, WAN_PG, { expr: ex, mode: "stand", hands: "hips", headTilt: after(t, W.tengok) ? 8 : 0 }, t);
+      if (after(t, W.jauh)) fxAt(out, "q", 300, 320, qFx, [WAN_PG[0] - 0.5, 2.1, WAN_PG[2] - 0.1], 0.32, 0.34);
+      break;
+    }
+    case "convoy": {
+      const wanAt: V3 = [397.4, 0, 5.2];
+      const ex: Expr = after(t, W.n30) ? "relief_open" : after(t, W.rupanya + 0.3) ? "shock" : "neutral";
+      add(out, cam, WHO.wan, wanAt, { expr: ex, mode: "stand", hands: after(t, W.rupanya + 0.3) && !after(t, W.n30) ? "face" : after(t, W.sampai) ? "cheer" : undefined }, t);
+      if (after(t, W.rupanya + 0.3) && !after(t, W.n30)) fxAt(out, "sweat", 120, 130, sweatFx, [wanAt[0] - 0.25, 2.05, wanAt[2] - 0.1], 0.14, 0.16);
+      const HEL = ["#d23c36", "#f4f1ea", "#e8c45a", "#2f6fb5"], BOD = ["#c2453f", "#2a2d3a", "#2f8f5a", "#3b6fb5"];
+      for (let i = 0; i < BIKES; i++) {
+        const b = BIKE(i, t), moving = BIKE(i, t + 0.05)[0] !== b[0];
+        const q = moving ? Math.round(((t * 3 + i * 0.3) % 1) * 6) / 6 : 0, hc = HEL[i % 4], bc = BOD[(i + 1) % 4];
+        out.places.push({ key: `bike|${hc}|${bc}|${q}`, draw: (p) => bikeFx(p, bc, hc, q), x: b[0], y: 0, z: b[2], scale: 1.6, mirror: false, size: [720, 1200, 1.2] });
+        blob(out, b[0], 0, b[2], 1.8);
+        if (moving) puff(out, t, Math.floor(t * 4) / 4, [b[0] + 1.5, 0.4, b[2]], 1.0);
+      }
+      sign(out, t, W.n30, "30", "MOTOSIKAL BESAR", "#c23a6e", [401.5, 3.6, 12], 2.6);
+      break;
+    }
+    case "delegasi": {
+      let i = 0;
+      for (const [z, n, x0] of [[13.4, 9, 396.4], [14.7, 9, 396.0], [16.0, 10, 395.6]] as const) for (let k = 0; k < n; k++) {
+        const ch = after(t, W.n85 + (i % 5) * 0.08);
+        add(out, cam, folk(i), [x0 + k * 0.9 + (i % 2) * 0.1, 0, z], { expr: ch ? (i % 2 ? "laugh" : "grin") : "smile", mode: "stand", hands: ch && i % 3 === 0 ? "cheer" : undefined, wave: ch && i % 3 === 1 ? Math.sin(t * 10 + i) : undefined }, t);
+        i++;
+      }
+      add(out, cam, WHO.wan, [402.6, 0, 6.6], { expr: after(t, W.n85) ? "laugh" : "relief_open", mode: "stand", hands: after(t, W.tour) ? "cheer" : undefined }, t);
+      sign(out, t, W.n85, "85", "DELEGASI", "#2f6fb5", [400, 5.0, 16.5], 3.6);
+      break;
+    }
+    case "kluster": {
+      const cs = [W.c1, W.c2, W.c3, W.c4, W.c5, W.c6];
+      const n = cs.filter((w) => after(t, w)).length;
+      add(out, cam, WHO.wan, [400, 0, 6.2], { expr: n >= 6 ? "laugh" : n ? "grin" : "smile", mode: "stand", hands: n >= 6 ? "cheer" : n % 2 ? "point" : undefined, wave: n && n < 6 && n % 2 === 0 ? Math.sin(t * 8) : undefined, look: n % 2 ? 1 : 0 }, t);
+      cs.forEach((w, i) => {
+        if (!after(t, w)) return;
+        const k = pop(t, w, 0.25), at: V3 = [400.95 - (i % 3) * 0.95, 4.0 - Math.floor(i / 3) * 0.95, 6.4];
+        fxAt(out, `icon|${i}`, 400, 440, (p) => iconFx(p, i), at, 0.84 * k, 0.92 * k);
+        burst(out, t, w, at, 1.1);
       });
       break;
     }
-    case "counter": {
-      add(out, cam, WHO.judge, [400.9, 1.21, 19.4], { expr: after(t, W.mudah) ? "grin" : "smile_closed", mode: "stand", facing: -1, headTilt: after(t, W.hakim) && !after(t, W.hakim + 0.8) ? 6 * Math.sin((t - W.hakim) * 12) : 0 }, t);
-      add(out, cam, WHO.ky, [399.5, 0, 16.9], { expr: after(t, W.mudah) ? "relief_open" : "smile", mode: "stand", hands: "give", item: "form" }, t);
-      if (after(t, W.mudah)) { const k = pop(t, W.mudah, 0.15); fxAt(out, "stamp", 400, 400, stampRing, [399.9, 1.75, 16.8], 0.55 * (2 - k), 0.55 * (2 - k)); }
-      if (after(t, W.mudah)) stars(out, t, [399.6, 2.35, 16.8], 0.7);
-      break;
-    }
-    case "boat": {
-      const got = after(t, 50.8);
-      const ex: Expr = after(t, W.liat) ? "nervous" : got ? "shock" : "whistle";
-      add(out, cam, WHO.ex, [-9.6, 0, -27.2], { expr: ex, mode: "stand", hands: got ? "hold" : "hips", item: got ? "letter" : undefined }, t);
-      if (after(t, W.dokbaik) && !got) {
-        const u = clamp01((t - W.dokbaik) / 0.65);
-        fxAt(out, "letter", 400, 300, letterFx, [-9.6 + 3.5 * (1 - u), 1.5 + 1.2 * Math.sin(u * Math.PI), -27.2 + 1.5 * (1 - u)], 0.4, 0.3);
+    case "maskot": {
+      const ua = clamp01((t - 47.8) / 1.5), ub = clamp01((t - 48.6) / 1.4);
+      const aAt = lerpV([396.8, 0, 6.8], [398.85, 0, 6.5], smooth(ua)), bAt = lerpV([403.2, 0, 6.8], [401.15, 0, 6.5], smooth(ub));
+      const there = ua >= 1 && ub >= 1;
+      add(out, cam, WHO.ara, aAt, { expr: "laugh", mode: ua < 1 ? "stroll" : "stand", phase: walkPh(t), wave: ua >= 1 ? Math.sin(t * 9) : undefined }, t);
+      add(out, cam, WHO.awang, bAt, { expr: "grin", mode: ub < 1 ? "stroll" : "stand", phase: walkPh(t + 0.4), hands: ub >= 1 ? "hips" : undefined, facing: -1 }, t);
+      add(out, cam, WHO.wan, [400, 0, 6.2], { expr: there ? "laugh" : "shock", mode: "stand", hands: after(t, W.kenanga) ? "cheer" : undefined }, t);
+      if (after(t, W.kenanga)) {
+        const k = pop(t, W.kenanga, 0.35), at: V3 = [400, 3.75, 6.5];
+        fxAt(out, "kenanga", 500, 500, kenangaFx, at, 1.5 * k, 1.5 * k);
+        burst(out, t, W.kenanga, at, 2.2, "#fff3b0");
+        sign(out, t, W.kenanga + 0.5, "KENANGA", "8 KELOPAK", "#2f8f5a", [400, 2.55, 6.6], 1.5);
       }
-      if (got) fxAt(out, "sweat", 120, 130, sweatFx, [-9.95, 2.0, -27.0], 0.14, 0.16);
       break;
     }
-    case "jail": {
-      const [jx, , jz] = JAIL;
-      add(out, cam, WHO.ex, [jx + 1.6, 0.62, jz + 1.4], { expr: after(t, W.n30) ? "dazed" : "pained", mode: "sit" }, t, { noBlob: true });
-      const n = after(t, W.n30) ? 30 : after(t, W.n14) ? 14 : 0;
-      if (n) fxAt(out, `tally|${n}`, 480, 420, (p) => tallyFx(p, n), [jx - 0.15, 1.95, jz + 1.86], 1.1, 0.96);
+    case "stats": {
+      const n = after(t, W.datang) ? 14 : after(t, W.n15) ? 8 : 0;
+      for (let i = 0; i < n; i++) {
+        const at: V3 = [-3.8 + (i % 7) * 1.25 + (i >= 7 ? 0.6 : 0), 0, -26.5 - (i >= 7 ? 2.2 : 0) - (i % 2) * 0.5];
+        add(out, cam, folk(i + 3), at, { expr: i % 2 ? "laugh" : "grin", mode: "stand", hands: after(t, W.rm) && i % 3 === 0 ? "cheer" : undefined, wave: i % 3 === 1 ? Math.sin(t * 8 + i) : undefined }, t);
+        puff(out, t, i < 8 ? W.n15 : W.datang, [at[0], 0.6, at[2]], 1.2);
+      }
+      sign(out, t, W.n2025, "2025", "DOSM", "#3b6fb5", [0, 4.4, -34], 2.8, W.n15);
+      sign(out, t, W.n15, "15.46 JUTA", "PELAWAT DOMESTIK", "#2f8f5a", [0, 4.4, -34], 4.6, W.rm);
+      sign(out, t, W.rm, "RM5.8 BILION", "PENERIMAAN", "#c23a6e", [0, 4.4, -34], 4.6);
+      if (after(t, W.rm)) for (let i = 0; i < 10; i++) {
+        const u = ((t - W.rm) * 0.7 + i * 0.13) % 1;
+        fxAt(out, "coin", 300, 300, coinFx, [-3 + (i * 0.67) % 6, 6.5 - 6.2 * u, -30 - (i % 3)], 0.5, 0.5);
+      }
       break;
     }
-    case "release": {
-      const [jx, , jz] = JAIL;
-      const out_ = after(t, W.lunas + 0.4), u = clamp01((t - (W.lunas + 0.4)) / 1.4);
-      const at: V3 = out_ ? [jx - 0.1 - 1.6 * u, 0.2 * (1 - u), jz - 0.9 - 1.6 * u] : [jx - 0.1, 0.2, jz - 0.9];
-      const ex: Expr = out_ ? "relief_open" : after(t, W.tunggakan) ? "nervous" : "pained";
-      const v = out_ ? viewOf(cam, at[0], at[2], -1, -1) : FRONT;
-      add(out, cam, WHO.ex, at, { expr: ex, mode: out_ ? "stroll" : "stand", phase: walkPh(t), hands: !out_ && after(t, W.tunggakan) ? "give" : undefined, item: !out_ && after(t, W.tunggakan) ? "moneybag" : undefined }, t,
-        { view: v, so: { mode: "march", phase: walkPh(t), stride: 0.5 * (v.fs ?? 1), expr: ex } });
-      if (after(t, W.lunas)) burst(out, t, W.lunas, [jx - 0.85, 1.6, jz - 1.5], 1.6);
+    case "kalendar": {
+      add(out, cam, WHO.awang, [2.15, 0, -2.0], { expr: after(t, W.n17) ? "laugh" : "grin", mode: "stand", hands: "point", facing: -1 }, t, {});
+      add(out, cam, WHO.ara, [0.05, 0, -2.0], { expr: "laugh", mode: "stand", hands: after(t, W.n17) ? "cheer" : undefined }, t);
+      if (after(t, W.depan)) {
+        const k = pop(t, W.depan, 0.3), at: V3 = [1.1, 2.25, -1.9];
+        fxAt(out, `cal|${after(t, W.n17)}`, 500, 520, (p) => calFx(p, after(t, W.n17)), at, 1.5 * k, 1.56 * k);
+        burst(out, t, W.n17, at, 2.0);
+      }
       break;
     }
-    case "stack": {
-      const ex: Expr = after(t, W.n1719) ? "laugh" : after(t, W.n1531) ? "grin" : "smile";
-      add(out, cam, WHO.ky, [STACK_A[0] + 1.15, 0, STACK_A[2] - 0.6], { expr: ex, mode: "stand", hands: after(t, W.n1719) ? "cheer" : "hips" }, t);
-      if (after(t, W.n1531 + 0.3)) { const k = pop(t, W.n1531 + 0.3); fxAt(out, "tick", 400, 400, tickFx, [STACK_A[0], 3.75, STACK_A[2]], 0.9 * k, 0.9 * k); }
+    case "candat": {
+      add(out, cam, WHO.pak, [SQUID[0] + 0.6, 0.4, SQUID[2]], { expr: after(t, W.sotong) ? "laugh" : "grin", mode: "stand", hands: after(t, W.candat) ? "cheer" : "hold" }, t, { noBlob: true });
+      for (const dx of [-1.0, 0, 1.0]) fxAt(out, "lamp", 120, 120, lampFx, [SQUID[0] + dx, 2.45, SQUID[2]], 0.16, 0.16);
+      for (let i = 0; i < 3; i++) {
+        const t0 = W.candat - 0.2 + i * 0.35;
+        if (!after(t, t0)) continue;
+        const u = ((t - t0) * 0.9) % 1, wq = Math.round(((t * 2) % 1) * 6) / 6;
+        fxAt(out, `squid|${wq}`, 260, 360, (p) => squidFx(p, wq), [SQUID[0] - 1.8 + i * 1.4, 0.2 + 1.8 * Math.sin(u * Math.PI), SQUID[2] - 1.2], 0.45, 0.62);
+      }
+      sign(out, t, W.april, "APRIL–MEI", "CANDAT SOTONG", "#c23a6e", [SQUID[0] + 0.2, 3.5, SQUID[2]], 2.6);
       break;
     }
-    case "mothers": {
-      const rows = [[-1.6, -0.55, 0.55, 1.6], [-1.1, 0, 1.1], [-0.55, 0.55], [0.0]];
-      let i = 0;
-      rows.forEach((r, ri) => r.forEach((x) => {
-        const sad = i === 8, cheer = after(t, W.sembilan) && !sad;
-        add(out, cam, { i: 20 + i, o: MOM(i), okey: `mom${i}` }, [400 + x + (ri % 2) * 0.1, 0, -1.2 - ri * 0.75], { expr: sad ? "nervous" : cheer ? "laugh" : "smile", mode: "stand", hands: cheer ? "cheer" : undefined }, t);
-        i++;
-      }));
-      break;
-    }
-    case "towers": {
-      const ex: Expr = after(t, W.n1700) ? "pained" : after(t, W.n30k) ? "shock" : "neutral";
-      add(out, cam, WHO.ky, [TOWER_B[0] + 3.6, 0, TOWER_B[2] - 1.6], { expr: ex, mode: "stand", hands: after(t, W.n30k) && !after(t, W.n1700) ? "face" : undefined, look: after(t, W.n1700) ? 1 : 0 }, t);
-      void STACK_C;
+    case "turun": {
+      const down = after(t, W.turun);
+      const ex: Expr = after(t, W.biru) ? "relief_open" : down ? "shock" : "smile_closed";
+      add(out, cam, WHO.wan, BEACH, { expr: ex, mode: "stand", hands: down ? "hold" : "scope", item: down ? "lekor" : undefined }, t);
       break;
     }
     case "finale": {
-      const ex: Expr = after(t, W.hak) ? "smile_closed" : after(t, W.takut) ? "smile" : "neutral";
-      add(out, cam, WHO.ky, [400.0, 0, 6.6], { expr: ex, mode: "stand", hands: after(t, W.mahkamah) && !after(t, W.hak) ? "point" : undefined, wave: after(t, W.hak + 1) ? Math.sin(t * 8) : undefined }, t);
-      add(out, cam, WHO.k1, [399.2, 0, 6.3], { expr: after(t, W.takut) ? "grin" : "neutral", mode: "stand" }, t);
-      add(out, cam, WHO.k2, [400.75, 0, 6.35], { expr: after(t, W.takut) ? "smile_closed" : "neutral", mode: "stand" }, t);
-      add(out, cam, WHO.k3, [401.35, 0, 6.15], { expr: after(t, W.hak) ? "laugh" : "grin", mode: "stand", hands: after(t, W.hak) ? "cheer" : undefined }, t);
+      const go = after(t, W.akumai), tag = after(t, W.tag);
+      add(out, cam, WHO.wan, [1.0, 0, -29.0], { expr: tag ? "grin" : go ? "laugh" : "relief_open", mode: "stand", hands: tag ? "hold" : go ? "cheer" : undefined, item: tag ? "lekor" : undefined }, t);
+      add(out, cam, WHO.ara, [-0.35, 0, -29.5], { expr: "laugh", mode: "stand", wave: Math.sin(t * 9) }, t);
+      add(out, cam, WHO.awang, [2.35, 0, -29.5], { expr: "grin", mode: "stand", hands: go ? "cheer" : "hips", facing: -1 }, t);
+      if (go) burst(out, t, W.akumai, [1.0, 1.6, -29.1], 2.6);
+      sign(out, t, W.akumai + 0.2, "TRULY", "TERENGGANU", "#c23a6e", [1.0, 3.75, -30.2], 2.4);
+      if (tag) {
+        const k = pop(t, W.tag + 0.3, 0.25);
+        fxAt(out, "lekor", 300, 200, lekorFx, [1.0, 2.9 + 0.05 * Math.sin(t * 6), -29.0], 0.6 * k, 0.4 * k);
+      }
       break;
     }
   }

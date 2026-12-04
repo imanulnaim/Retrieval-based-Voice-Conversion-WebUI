@@ -1,15 +1,15 @@
 // The whole film as one three.js scene: a Terengganu fishing kampung on the beach (wooden stilt houses, palms,
-// perahu boats, the sea) and, 400 m away, the Mahkamah Syariah with its plaza, a small jail cell and the file
-// stacks used for the numbers. update(id, f, camera) poses everything for shot `id` at frame f (pure function).
+// perahu boats, the sea, seven offshore islands) and, 400 m away, a Pulau Pinang street: the hotel of the
+// cultural dinner between rows of colourful shophouses. update(id, f, camera) poses everything for shot `id` at frame f (pure function).
 import * as THREE from "three";
 import { Batch, boxGeo, V, lam, quad, tri } from "./build";
 import { ctex, rep, grassHD, waterNear, waterFar, cloudHD, roofHD, stoneHD } from "./paint";
-import { woodWall, gablePanel, shutterWin, sand, paving, courtFacade, courtSign, hull, plaster, sack } from "./paint2";
+import { woodWall, gablePanel, shutterWin, sand, paving, courtFacade, hull, plaster, sack } from "./paint2";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
 import { NOINK } from "./ink";
 import { Pool, Actor, Fx, stage } from "./cast";
-import { FPS, SHOTS, ShotDef, camAt, kickAt, HOUSE, VER, COURT, JAIL, STACK_A, TOWER_B, STACK_C, W, clamp01, smooth, V3 } from "./story";
+import { FPS, SHOTS, ShotDef, camAt, kickAt, HOUSE, VER, COURT, ISLES, DIVE, SQUID, W, clamp01, smooth, V3 } from "./story";
 
 const discTex = () => ctex("sunDisc", 128, 128, (g) => {
   const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
@@ -173,6 +173,35 @@ const motorbike = (b: Batch, x: number, z: number, yaw: number) => {
   b.add(boxGeo(V(0.45, 1.02, -0.38), V(0.53, 1.07, 0.38)), M.iron, m(0, 0, 0));
 };
 
+const tourSign = () => ctex("tourSign", 2048, 256, (g) => {
+  g.fillStyle = "#c23a6e"; g.fillRect(0, 0, 2048, 256);
+  g.strokeStyle = "#f2d57a"; g.lineWidth = 12; g.strokeRect(14, 14, 2020, 228);
+  g.fillStyle = "#fff4d6"; g.font = "bold 132px DejaVu Sans, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("TRULY TERENGGANU TOUR", 1024, 136);
+});
+const SH_COLS = ["#f2d27a", "#9fd6c2", "#f3a9a0", "#a9c6ee", "#f6e7c8", "#c7b2e6", "#f7b977", "#b9dc94"];
+/** Penang shophouse: two storeys, five-foot-way arcade, shuttered windows, pitched roof; front faces -z at z0 */
+const shophouse = (b: Batch, x0: number, z0: number, w: number, i: number) => {
+  const col = SH_COLS[i % SH_COLS.length], wm = lam("sh" + col, () => ({ map: plaster("sh" + col, col) })), d = 9, h = 7.4;
+  b.add(boxGeo(V(x0, 0, z0), V(x0 + w, h, z0 + d), 2), wm);
+  for (const x of [x0 + 0.15, x0 + w - 0.15]) b.add(boxGeo(V(x - 0.18, 0, z0 - 1.6), V(x + 0.18, 3.4, z0 - 1.25)), wm); // arcade piers
+  b.add(boxGeo(V(x0, 3.4, z0 - 1.7), V(x0 + w, 3.9, z0)), wm);
+  b.add(quadUp(x0, x0 + w, z0 - 1.7, z0, 1, 1, 0.13), M.stair);
+  for (const k of [0.28, 0.72]) { const x = x0 + w * k; b.add(quad(V(x - 0.55, 4.5, z0 - 0.03), V(x + 0.55, 4.5, z0 - 0.03), V(x + 0.55, 6.3, z0 - 0.03), V(x - 0.55, 6.3, z0 - 0.03)), M.win); }
+  b.add(quad(V(x0 + w / 2 - 0.8, 0, z0 - 0.02), V(x0 + w / 2 + 0.8, 0, z0 - 0.02), V(x0 + w / 2 + 0.8, 2.6, z0 - 0.02), V(x0 + w / 2 - 0.8, 2.6, z0 - 0.02)), M.wood);
+  gableRoof(b, x0 + w / 2, z0 + d / 2, w, d, h, 1.8, M.roof, wm, 0.25);
+};
+/** offshore island: sandy rim, green dome, a few palms (own group so it can rise in the hook) */
+const island = (r: number, h: number, seed: number) => {
+  const b = new Batch(), g = new THREE.Group();
+  const rim = new THREE.CylinderGeometry(r * 1.08, r * 1.15, 0.8, 28); b.add(rim, M.sand, mtx(0, 0.0, 0));
+  const dome = new THREE.SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, h / r, 0.8);
+  b.add(dome, M.leaf, mtx(0, 0.2, 0));
+  for (let i = 0; i < 5; i++) { const a = seed + i * 1.3; palm(b, Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.75, 6 + (i % 3), 1.2, a, seed + i); }
+  b.build(g);
+  return g;
+};
+
 // ---------------- the world ----------------
 export class World {
   root = new THREE.Group();
@@ -187,8 +216,7 @@ export class World {
   private sunCache = new Map<number, THREE.Vector3>();
   private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
-  private jailDoor = new THREE.Group();
-  private stackA: THREE.InstancedMesh; private towerB: THREE.InstancedMesh; private stackC: THREE.InstancedMesh;
+  private isles: THREE.Group[] = [];
   private glow: THREE.MeshBasicMaterial;
   private frustum = new THREE.Frustum(); private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
 
@@ -229,8 +257,9 @@ export class World {
     const b = new Batch();
     b.add(quadUp(-700, 900, -14, 700, 400, 178.5), M.grass);
     b.add(quadUp(-700, 360, -46, -12, 265, 8.5, 0.01), M.sand);
-    b.add(quadUp(372, 428, -16, 24, 14, 10, 0.012), M.pave);
-    b.add(quadUp(436, 468, 4, 22, 8, 4.5, 0.012), M.pave);
+    b.add(quadUp(330, 470, -16, 22.5, 35, 10, 0.012), M.pave);
+    b.add(quadUp(330, 470, 9.6, 14.6, 1, 1, 0.016), lam("asphalt", () => ({ color: "#4a4a55" })));
+    for (let x = 332; x < 470; x += 4) b.add(quadUp(x, x + 2, 12.0, 12.2, 1, 1, 0.02), lam("roadLine", () => ({ color: "#f4f1ea" })));
     // ---- the sea (own mesh, drifting marks) ----
     const wNear = waterNear(), wFar = waterFar();
     for (const t of [wNear, wFar]) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 16; t.needsUpdate = true; }
@@ -270,71 +299,41 @@ export class World {
     const palms: [number, number, number, number][] = [[-7, -4, 9, 1.8], [8.5, -9.5, 10, -2.2], [-13, -18, 11, 2.4], [13, -20, 9.5, -1.4], [-22, -6, 10, 1.1],
       [24, -4, 11, -1.9], [-4, 18, 12, 0.9], [9, 22, 10.5, -0.7], [-34, 4, 9.5, 1.5], [36, 6, 10, -1.2], [-2, -24, 8.5, 2.9], [27, -22, 9, -2.7]];
     palms.forEach(([x, z, h, yaw], i) => palm(b, x, z, h, 1.3 + (i % 3) * 0.4, yaw, i * 1.3));
+    perahu(b, DIVE[0], DIVE[2], 1.5, "#f4f1ea", "#2f6fb5");
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), M.iron, mtx(DIVE[0] + 1.4, 1.2, DIVE[2]));
+    const flagM = lam("diveFlag", () => ({ map: ctex("diveFlag", 128, 96, (g) => { g.fillStyle = "#d23c36"; g.fillRect(0, 0, 128, 96); g.strokeStyle = "#fff"; g.lineWidth = 18; g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 96); g.stroke(); }), side: THREE.DoubleSide }));
+    b.add(quad(V(DIVE[0] + 1.4, 1.5, DIVE[2]), V(DIVE[0] + 2.1, 1.5, DIVE[2]), V(DIVE[0] + 2.1, 2.0, DIVE[2]), V(DIVE[0] + 1.4, 2.0, DIVE[2])), flagM);
+    perahu(b, SQUID[0], SQUID[2], 1.55, "#2f8f5a", "#e8c45a");
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), M.iron, mtx(SQUID[0] - 1.2, 1.5, SQUID[2]));
+    b.add(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 6), M.iron, mtx(SQUID[0] + 1.2, 1.5, SQUID[2]));
+    b.add(boxGeo(V(SQUID[0] - 1.25, 2.55, SQUID[2] - 0.03), V(SQUID[0] + 1.25, 2.62, SQUID[2] + 0.03)), M.iron);
+    for (const [x, z, r, h] of ISLES) { const g = island(r, h, x * 0.1); g.position.set(x, 0, z); R.add(g); this.isles.push(g); }
 
-    // ---- Mahkamah Syariah ----
+    // ---- Pulau Pinang: the hotel (cultural dinner) between shophouse rows ----
     const [cx, , cz] = COURT, fz = cz - 8; // front face
     b.add(boxGeo(V(cx - 15, 0, fz), V(cx + 15, 1.2, cz + 8)), M.stair); // plinth
-    const body = boxGeo(V(cx - 14, 1.2, fz + 0.4), V(cx + 14, 9.5, cz + 7.6), 4);
-    b.add(body, M.white);
+    b.add(boxGeo(V(cx - 14, 1.2, fz + 0.4), V(cx + 14, 9.5, cz + 7.6), 4), M.white);
     b.add(quad(V(cx - 14, 2.2, fz + 0.35), V(cx + 14, 2.2, fz + 0.35), V(cx + 14, 9.2, fz + 0.35), V(cx - 14, 9.2, fz + 0.35)), M.facade);
-    // portico: columns, beam, sign, door
     for (const x of [-4.2, -1.4, 1.4, 4.2]) b.add(new THREE.CylinderGeometry(0.38, 0.42, 6.2, 16), M.white, mtx(cx + x, 4.3, fz - 2.6));
     b.add(boxGeo(V(cx - 5.2, 7.4, fz - 3.3), V(cx + 5.2, 8.6, fz + 0.4)), M.white);
     b.add(boxGeo(V(cx - 5.4, 8.6, fz - 3.5), V(cx + 5.4, 8.8, fz + 0.4)), M.gold);
-    const signM = new THREE.MeshBasicMaterial({ map: courtSign(), toneMapped: true });
+    const signM = new THREE.MeshBasicMaterial({ map: tourSign(), toneMapped: true });
     const sign = new THREE.Mesh(quad(V(cx - 4.6, 7.55, fz - 3.32), V(cx + 4.6, 7.55, fz - 3.32), V(cx + 4.6, 8.45, fz - 3.32), V(cx - 4.6, 8.45, fz - 3.32)), signM);
     sign.layers.set(NOINK); R.add(sign);
     b.add(quadUp(cx - 5.2, cx + 5.2, fz - 3.3, fz + 0.4, 3, 1, 1.21), M.stair);
     this.glow = new THREE.MeshBasicMaterial({ color: new THREE.Color("#6b4a2e") });
     const door = new THREE.Mesh(quad(V(cx - 1.3, 1.2, fz + 0.3), V(cx + 1.3, 1.2, fz + 0.3), V(cx + 1.3, 5.0, fz + 0.3), V(cx - 1.3, 5.0, fz + 0.3)), this.glow);
     R.add(door);
-    // front steps
     for (let i = 0; i < 4; i++) b.add(boxGeo(V(cx - 5.6 - i * 0.3, 0, fz - 3.3 - 0.4 * (4 - i)), V(cx + 5.6 + i * 0.3, 0.3 * (i + 1), fz - 3.3)), M.stair);
-    // tiered green roof + dome + finial
     const pyr = (y: number, r: number, h: number) => { const g = new THREE.ConeGeometry(r, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.62); b.add(g, M.roofG, mtx(cx, y + h / 2, cz)); };
     pyr(9.5, 21.5, 4.2); pyr(12.6, 11.5, 3.6);
-    b.add(new THREE.CylinderGeometry(2.4, 2.4, 1.8, 20), M.white, mtx(cx, 15.6, cz));
-    const dome = new THREE.SphereGeometry(2.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2); b.add(dome, M.gold, mtx(cx, 16.5, cz));
-    b.add(new THREE.CylinderGeometry(0.06, 0.12, 2.4, 6), M.gold, mtx(cx, 19.8, cz));
-    // side wings, lawns, trees, flag poles
     b.add(boxGeo(V(cx - 26, 0, cz - 4), V(cx - 15, 6, cz + 8), 4), M.cream);
     b.add(boxGeo(V(cx + 15, 0, cz - 4), V(cx + 26, 6, cz + 8), 4), M.cream);
     gableRoof(b, cx - 20.5, cz + 2, 11, 12, 6, 2.6, M.roofG, M.white);
     gableRoof(b, cx + 20.5, cz + 2, 11, 12, 6, 2.6, M.roofG, M.white);
-    for (const [x, z] of [[-24, 0], [24, 0], [-30, 12], [30, 12], [-36, -10], [36, -8], [-20, -22], [22, -24]] as const) roundTree(b, cx + x, z + (z < 0 ? 0 : 0), 7.5, x + z);
-    for (const [x, z] of [[-14, -14], [14, -14], [-8, -20], [8, -20]] as const) palm(b, cx + x, z, 9, 0.8, x * 0.2, x);
-    // ---- jail cell (three walls + bars + hinged door) ----
-    const [jx, , jz] = JAIL;
-    b.add(boxGeo(V(jx - 2.6, 0, jz - 1.5), V(jx + 2.6, 0.2, jz + 2.2)), M.grey);
-    b.add(boxGeo(V(jx - 2.6, 0, jz + 1.9), V(jx + 2.6, 3.2, jz + 2.2), 2), M.grey);
-    for (const s of [-1, 1]) b.add(boxGeo(V(jx + s * 2.6 - 0.15, 0, jz - 1.5), V(jx + s * 2.6 + 0.15, 3.2, jz + 2.2), 2), M.grey);
-    b.add(boxGeo(V(jx - 2.75, 3.2, jz - 1.6), V(jx + 2.75, 3.5, jz + 2.25)), M.grey);
-    b.add(boxGeo(V(jx + 0.9, 0.2, jz + 1.2), V(jx + 2.4, 0.65, jz + 1.85)), M.wood); // bench
-    const bar = new THREE.CylinderGeometry(0.035, 0.035, 3.0, 6);
-    for (let x = -2.45; x <= -0.75; x += 0.24) b.add(bar, M.iron, mtx(jx + x, 1.7, jz - 1.4));
-    for (let x = 0.95; x <= 2.45; x += 0.24) b.add(bar, M.iron, mtx(jx + x, 1.7, jz - 1.4));
-    b.add(boxGeo(V(jx - 2.5, 3.0, jz - 1.47), V(jx + 2.5, 3.12, jz - 1.33)), M.iron);
-    const db = new Batch();
-    for (let x = 0.12; x <= 1.62; x += 0.24) db.add(bar, M.iron, mtx(x, 1.7, 0));
-    db.add(boxGeo(V(0, 0.3, -0.04), V(1.7, 0.4, 0.04)), M.iron); db.add(boxGeo(V(0, 2.5, -0.04), V(1.7, 2.6, 0.04)), M.iron);
-    db.build(this.jailDoor);
-    this.jailDoor.position.set(jx - 0.85, 0, jz - 1.4); R.add(this.jailDoor);
-    // ---- file stacks (instanced, coloured per frame) ----
-    const fileGeo = boxGeo(V(-0.32, 0, -0.23), V(0.32, 0.055, 0.23));
-    const fileM = lam("fileWhite", () => ({ color: "#ffffff" }));
-    const mk = (n: number, at: V3, w = 1) => {
-      const im = new THREE.InstancedMesh(fileGeo, fileM, n);
-      for (let i = 0; i < n; i++) {
-        const jx2 = Math.sin(i * 12.9898) * 0.04, ry = Math.sin(i * 78.233) * 0.12;
-        im.setMatrixAt(i, mtx(at[0] + jx2, i * 0.06, at[2] + Math.cos(i * 4.1) * 0.03, ry, [w, 1, w]));
-        im.setColorAt(i, new THREE.Color("#f2eee2"));
-      }
-      im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; R.add(im);
-      return im;
-    };
-    this.stackA = mk(56, STACK_A, 1.2);
-    this.towerB = mk(440, TOWER_B, 2.4);
-    this.stackC = mk(25, STACK_C, 2.4);
+    for (let i = 0; i < 8; i++) { shophouse(b, 335 + i * 4.6, 23, 4.6, i); shophouse(b, 428 + i * 4.6, 23, 4.6, i + 3); }
+    for (const [x, z] of [[-30, 12], [30, 12], [-36, -10], [36, -8]] as const) roundTree(b, cx + x, z, 7.5, x + z);
+    for (const x of [-12, 12, -24, 24, -36, 36]) palm(b, cx + x, 17, 9, 0.6, x * 0.2, x);
     b.build(R);
   }
 
@@ -367,7 +366,7 @@ export class World {
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;
     this.sun.color.set(L.sunCol); this.sun.intensity = L.sunI;
     let Rr = THREE.MathUtils.clamp(dist * 1.15 + 7, 12, 60);
-    if (s.scene === "towers") Rr = 40;
+    if (s.scene === "coast" || s.scene === "isles" || s.scene === "dive") Rr = 60;
     if (s.light === "golden") Rr = Math.max(Rr, 30);
     this.sun.position.copy(focus).addScaledVector(sunDir, 220); this.sun.target.position.copy(focus);
     const sc = this.sun.shadow.camera;
@@ -402,22 +401,12 @@ export class World {
     untone(wc.crest, Wt.wCrest.value); untone(wc.trough, Wt.wTrough.value); untone(wc.glint, Wt.wGlint.value);
     Wt.wShade.value.set(...wc.shade); Wt.wTime.value = t;
     // ---- story props ----
-    const open = s.scene === "release" ? smooth((t - W.lunas) / 0.45) : 0;
-    this.jailDoor.rotation.y = -1.9 * open;
-    this.glow.color.set(s.scene === "finale" ? new THREE.Color(2.4, 1.8, 1.0) : new THREE.Color("#6b4a2e"));
-    // stack A: files turn green from the bottom; 1,531 of 1,719 = 89 % by "1,531"
-    const green = new THREE.Color("#3fae6a"), paper = new THREE.Color("#f2eee2"), grey = new THREE.Color("#a7a3b4"), heart = new THREE.Color("#d9675f");
-    const kA = s.scene === "stack" ? 0.89 * smooth((t - 65.6) / (W.n1531 + 0.6 - 65.6)) : 0;
-    for (let i = 0; i < 56; i++) this.stackA.setColorAt(i, i < Math.round(56 * kA) ? green : paper);
-    this.stackA.instanceColor!.needsUpdate = true;
-    // tower B rises on "30 ribu"; stack C appears on "1,700"
-    const hB = s.scene === "towers" ? Math.round(440 * smooth((t - 78.2) / 1.8)) : 0, hC = s.scene === "towers" ? Math.round(25 * smooth((t - (W.n1700 - 0.4)) / 0.6)) : 0;
-    this.towerB.count = Math.max(1, hB); this.stackC.count = Math.max(1, hC);
-    this.towerB.visible = hB > 0; this.stackC.visible = hC > 0;
-    for (let i = 0; i < 440; i++) this.towerB.setColorAt(i, i % 7 === 3 ? heart : grey);
-    for (let i = 0; i < 25; i++) this.stackC.setColorAt(i, green);
-    this.towerB.instanceColor!.needsUpdate = true; this.stackC.instanceColor!.needsUpdate = true;
-    this.stackA.visible = s.scene === "stack";
+    this.glow.color.set(s.light === "golden" ? new THREE.Color(2.4, 1.8, 1.0) : new THREE.Color("#6b4a2e"));
+    // the seven islands rise one by one on "tujoh pulau"
+    this.isles.forEach((g, i) => {
+      const k = s.scene === "coast" ? 0 : s.scene === "isles" ? easeOutBack(clamp01((t - (W.n7 + 0.05 + i * 0.13)) / 0.45)) : 1;
+      g.scale.set(1, Math.max(0.001, k), 1); g.visible = k > 0.002;
+    });
     // ---- cast + effects ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = stage(id, t, { pos: cam.position, right, sun: sunDir });
@@ -459,6 +448,8 @@ export class World {
     return focus;
   }
 }
+
+const easeOutBack = (u: number) => { const c = 1.7; return u <= 0 ? 0 : 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
 
 const WATER_DECL = `#include <common>
 varying vec3 vWP;

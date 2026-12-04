@@ -18,6 +18,8 @@ export type Outfit = {
   jacket: string; pants: string; boots: string; hat?: string | null; belt?: string | null; buttons?: string; rifle?: boolean;
   sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; dress?: string;
   build?: Build;
+  /** Truly short: conical terendak hat over whatever is on the head; turtle shell behind the body */
+  terendak?: boolean; shell?: string;
 };
 type P2 = [number, number];
 
@@ -101,6 +103,10 @@ export const ITEMS: Record<string, (p: Pen, x: number, y: number, u: number) => 
     p.ell(x, y + 4 * u, 6 * u, 6 * u, "#c2453f", 1.4 * u);
   },
   coins: (p, x, y, u) => { for (let i = 0; i < 3; i++) p.ell(x - 8 * u + i * 8 * u, y + 2 * u - (i % 2) * 3 * u, 7 * u, 7 * u, "#d9b44a", 1.6 * u); },
+  lekor: (p, x, y, u) => { // keropok lekor, held across
+    p.band([[x - 34 * u, y + 4 * u], [x + 34 * u, y - 4 * u]], LEKOR, 16 * u, 2.2 * u, "round");
+    for (let i = -2; i <= 2; i++) p.arc(x + i * 12 * u, y - i * 1.4 * u, 4 * u, 8 * u, 300, 420, 1.4 * u, "#9a6a30");
+  },
   stamp: (p, x, y, u) => {
     p.poly([[x - 6 * u, y - 26 * u], [x + 6 * u, y - 26 * u], [x + 6 * u, y - 6 * u], [x - 6 * u, y - 6 * u]], "#7a4b2a", 2 * u);
     p.poly([[x - 16 * u, y - 6 * u], [x + 16 * u, y - 6 * u], [x + 16 * u, y + 4 * u], [x - 16 * u, y + 4 * u]], "#c2453f", 2 * u);
@@ -490,6 +496,18 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
   }
 };
 
+const LEKOR = "#c9925a", LEKOR_END = "#e2b27a";
+/** terendak: wide straw cone sitting on the crown */
+const terendakOn = (p: Pen, H: Blob, cx: number, hc: number, light: number) => {
+  const W = 2 * H.a, u = W / 100, crown = hc - H.b, yb = crown + 0.32 * H.b, rx = 0.95 * W;
+  const cone: P2[] = [[cx - rx, yb], [cx, yb - 0.78 * W], [cx + rx, yb]];
+  for (let i = 0; i <= 16; i++) { const t = i / 16; cone.push([cx + rx * (1 - 2 * t), yb + 6 * u * Math.sin(Math.PI * t)]); }
+  p.shadedFill(cone, "#d8a85e", "#a8783a", light, rx, 0.4);
+  for (let k = 1; k < 4; k++) p.stroke([[cx - rx * k / 4, yb - 0.78 * W * (1 - k / 4) + 2 * u], [cx, yb - 0.78 * W]], 1.4 * u, "#9a6a30");
+  p.stroke([[cx - rx * 0.9, yb - 0.1 * W], [cx + rx * 0.9, yb - 0.1 * W]], 2.2 * u, "#b5463c");
+  p.poly(cone, null, 5 * u * 0.85);
+};
+
 // ---------------- bodies ----------------
 export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
@@ -506,7 +524,7 @@ export type FrontOpts = {
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number;
   /** extra arm poses (nafkah short): hold = both hands in front of the chest, cheer = both up, point = right arm out,
    *  hips = hands on hips, face = both hands to the cheeks; item is drawn between / at the hands */
-  hands?: "hold" | "cheer" | "point" | "hips" | "face" | "give"; item?: string;
+  hands?: "hold" | "cheer" | "point" | "hips" | "face" | "give" | "scope"; item?: string;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
 };
@@ -597,6 +615,10 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       arms.push({ pts: [S1, [tcx + 1.2 * T.a + 18 * u, S1[1] + 0.05 * HH], [tcx + 1.3 * T.a + 46 * u, S1[1] - 0.02 * HH]], front: false });
     } else if (hands === "hips") {
       for (const sd of [-1, 1]) { const S = sh(sd); arms.push({ pts: [S, [tcx + sd * (1.35 * T.a + 12 * u), S[1] + 0.3 * HH], [tcx + sd * 0.92 * T.a, torsoBot - 0.22 * HH]], front: false }); }
+    } else if (hands === "scope") {
+      const ey = hc + 0.02 * H.b;
+      arms.push({ pts: [S0, [tcx - 1.0 * T.a, S0[1] + 0.25 * HH], [300 + 0.05 * W, ey + 0.55 * H.b]], front: false });
+      arms.push({ pts: [S1, [tcx + 1.2 * T.a + 6 * u, S1[1] + 0.1 * HH], [300 + 0.32 * W, ey + 0.35 * H.b]], front: false });
     } else if (hands === "face") {
       for (const sd of [-1, 1]) { const S = sh(sd); arms.push({ pts: [S, [tcx + sd * (1.05 * T.a + 8 * u), S[1] + 0.2 * HH], [300 + sd * 0.42 * W, hc + 0.28 * H.b]], front: true }); }
     }
@@ -628,6 +650,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   if (o.sword && mode !== "sit") {
     const s0: P2 = [tcx - 0.75 * T.a, torsoBot - 0.2 * HH];
     p.band([s0, [s0[0] - Math.sin(rad(25)) * 0.8 * HH, s0[1] + Math.cos(rad(25)) * 0.8 * HH]], "#c9ccd2", 3 * u, 1.2 * u, "round");
+  }
+  if (o.shell) {
+    const sb: Blob = { a: 0.5 * W * 1.08, b: 0.5 * ((sole - 0.55 * HH) - (chin - 0.05 * HH)), nTop: 2.1, nBot: 2.3, egg: 0.08, asym: 0, rot: 0, noise: 0.004, seed: seed + 11 };
+    const scy = sole - 0.55 * HH - sb.b, spts = blobPts(300, scy, sb);
+    p.gradFill(spts, o.shell, mul(o.shell, SH_CLOTH), light);
+    p.inkRing(spts, ow, thick);
+    for (const [dx, dy] of [[-0.55, -0.35], [0.55, -0.35], [-0.6, 0.35], [0.6, 0.35]] as const)
+      p.ell(300 + dx * sb.a, scy + dy * sb.b, 0.22 * sb.a, 0.2 * sb.b, mul(o.shell, [1.15, 1.12, 1.05]), 2.4 * u);
   }
   for (const a of arms) if (!a.front) drawArm(a);
   // torso / dress: shaded fill -> clothing clipped to it -> thick-thin ink ring
@@ -697,6 +727,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bonnet" && o.hat !== "cap" && o.hat !== "tudung" && o.hat !== "songkok";
   faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout");
+  if (hands === "scope") { // keropok lekor held as a telescope over the right eye, end-on
+    const ex = 300 + 0.3 * W, ey = hc + 0.02 * H.b;
+    p.band([[ex - 2 * u, ey + 4 * u], [ex + 10 * u, ey + 14 * u]], LEKOR, 26 * u, 2.4 * u, "round");
+    p.ell(ex, ey, 15 * u, 15 * u, LEKOR_END, 2.6 * u);
+    p.ell(ex, ey, 8 * u, 8 * u, "#2a1a10", 1.6 * u);
+    p.dot(300 + 0.05 * W, ey + 0.55 * H.b, 5.5 * u); p.dot(300 + 0.32 * W, ey + 0.35 * H.b, 5.5 * u);
+  }
+  if (o.terendak) terendakOn(p, H, 300, hc, light);
   p.rot = null;
 };
 
